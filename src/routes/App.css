@@ -1,0 +1,17 @@
+.AppContainer {
+  display: flex;
+  height: 100vh;
+}
+
+.AppSidebar {
+  width: 250px;
+}
+
+.AppContent {
+  width: 100%;
+  height: 100%;
+}
+
+.like{
+  width: 30px;
+}
