@@ -1,14 +1,16 @@
 import { useContext } from "react";
-import { PostListContext } from "../store/post-list-store";
 import { FcLike } from "react-icons/fc";
 import { useNavigate, useNavigation } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { postActions } from "../store/PostSlice";
 
 const Post = ({ post }) => {
   
   const navigate = useNavigate()
 
-  const { deletePost } = useContext(PostListContext);
-  const { handleLike } = useContext(PostListContext);
+  // const { deletePost } = useContext(PostListContext);
+  // const { handleLike } = useContext(PostListContext);
+  const dispatch = useDispatch()
 
   return (
     <>
@@ -16,7 +18,7 @@ const Post = ({ post }) => {
         <button
           type="button"
           className="btn position-relative"
-          onClick={() => deletePost(post)}
+          onClick={() => dispatch(postActions.deletePost(post.id))}
         >
           <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
             Delete
@@ -35,7 +37,7 @@ const Post = ({ post }) => {
           type="button"
           className="btn position-relative like"
           onClick={() => {
-            handleLike(post);
+            dispatch(postActions.likePost(post.id));
           }}
         >
           <FcLike />

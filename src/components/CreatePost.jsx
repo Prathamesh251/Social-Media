@@ -10,7 +10,6 @@ const CreatePost = () => {
       {navigation.state ==='submitting' && <p>Creating Your Post....</p>}
       <Form
         method="POST"
-        key={Math.random}
       >
         <div className="mb-3">
           <label htmlFor="exampleInputEmail1" className="form-label">

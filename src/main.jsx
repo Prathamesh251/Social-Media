@@ -5,15 +5,17 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import CreatePost, { createPostAction } from "./components/CreatePost.jsx";
-import PostList, { postLoader } from "./components/PostList.jsx";
+import PostList from "./components/PostList.jsx";
 import PostDetails, { postDetailsLoader } from "./components/PostDetails.jsx";
+import {Provider} from 'react-redux'
+import postListStore from "./store/store.js";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <App />,
     children: [
-      { path: "/", element: <PostList />, loader: postLoader },
+      { path: "/", element: <PostList /> },
       {
         path: "/create-post",
         element: <CreatePost />,
@@ -30,6 +32,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <Provider store={postListStore}>
+      <RouterProvider router={router} />
+    </Provider>
   </StrictMode>,
 );
