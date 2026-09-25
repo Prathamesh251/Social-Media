@@ -1,11 +1,28 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice,createAsyncThunk } from "@reduxjs/toolkit";
+
+export const fetchPosts = createAsyncThunk(
+  'posts/fetchposts', async ()=>{
+      const response = await fetch("https://dummyjson.com/posts")
+      // console.log(response)
+      if (!response.ok) {
+        throw new Error(
+          "Failed to fetch post"
+        );
+      }
+      const data = await response.json();
+      console.log(data)
+      return data.posts
+  }
+)
 
 const postSlice = createSlice({
   name: "posts",
   initialState: {
     posts:[],
     fetching:false,
+    error:null,
   },
+
   reducers: {
     addPost:(state,action)=>{
       state.posts.unshift(action.payload);
@@ -22,42 +39,38 @@ const postSlice = createSlice({
         post.reactions.likes++;
       }
     },
-    initialPost:(state,action)=>{
-      state.posts = action.payload;
+      setFetching: (state, action) => {
+        state.fetching = action.payload;
+      },
     },
-    setFetching: (state, action) => {
-      state.fetching = action.payload;
-    },
-  }
-});
 
+    extraReducers: (builder) => {
+      builder
+        .addCase(
+          fetchPosts.pending,
+          (state) => {
+            state.fetching = true;
+            state.error = null;
+          }
+        )
+
+        .addCase(
+          fetchPosts.fulfilled,
+          (state, action) => {
+            state.fetching = false;
+            state.posts = action.payload;
+          }
+        )
+
+        .addCase(
+          fetchPosts.rejected,
+          (state, action) => {
+            state.fetching = false;
+            state.error = action.error.message;
+          }
+        );
+    },
+  });
 
 export const postActions = postSlice.actions
 export default postSlice;
-
-// const PostListReducer = (currPostList, action) => {
-//   let newPostList = currPostList;
-//   if (action.type === "DELETE_POST") {
-//     newPostList = currPostList.filter((post) => post.id !== action.payload.id);
-//   }
-//   if (action.type === "ADD_POST") {
-//     newPostList = [action.payload, ...currPostList];
-//   }
-//   if (action.type === "LIKE_POST") {
-//     newPostList = currPostList.map((post) =>
-//       post.id === action.payload.id
-//         ? {
-//             ...post,
-//             reactions: {
-//               likes: Number(post.reactions.likes) + 1,
-//               dislikes: post.reactions.dislikes,
-//             },
-//           }
-//         : post,
-//     );
-//   }
-//   if (action.type === "INITIAL_POSTS") {
-//     newPostList = action.payload;
-//   }
-//   return newPostList;
-// };

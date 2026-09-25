@@ -1,4 +1,4 @@
-import { useContext } from "react";
+
 import { FcLike } from "react-icons/fc";
 import { useNavigate, useNavigation } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -7,9 +7,6 @@ import { postActions } from "../store/PostSlice";
 const Post = ({ post }) => {
   
   const navigate = useNavigate()
-
-  // const { deletePost } = useContext(PostListContext);
-  // const { handleLike } = useContext(PostListContext);
   const dispatch = useDispatch()
 
   return (
