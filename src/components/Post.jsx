@@ -2,12 +2,16 @@
 import { FcLike } from "react-icons/fc";
 import { useNavigate, useNavigation } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { postActions } from "../store/PostSlice";
+import { deletePost, postActions } from "../store/PostSlice";
 
 const Post = ({ post }) => {
   
   const navigate = useNavigate()
   const dispatch = useDispatch()
+
+  const handleDeletePost =()=>{
+    dispatch(deletePost(postId))
+  }
 
   return (
     <>
@@ -15,7 +19,7 @@ const Post = ({ post }) => {
         <button
           type="button"
           className="btn position-relative"
-          onClick={() => dispatch(postActions.deletePost(post.id))}
+          onClick={()=>{handleDeletePost(post.id)}}
         >
           <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
             Delete

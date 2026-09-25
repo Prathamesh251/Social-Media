@@ -1,14 +1,50 @@
-import { Form, redirect, useNavigation } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { Form, redirect, useNavigate, useNavigation } from "react-router-dom";
+import { createPost } from "../store/PostSlice";
 
 const CreatePost = () => {
 
-  // const { addPost } = useContext(PostListContext);
+  const dispatch = useDispatch();
   const navigation = useNavigation();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (event) => {
+    console.log(event);
+    event.preventDefault();
+
+    const formData = new FormData(event.target)
+
+    const title = formData.get('title');
+    const body = formData.get('body');
+    const reactions = Number(formData.get('reactions'));
+    const userId = formData.get('userId');
+    const tagsInput = formData.get('tags');
+    const tags = tagsInput.split(' ')
+    const views = Number(formData.get('views'));
+
+    const postData = {
+      title,
+      body,
+      reactions: {
+        likes: reactions,
+        dislikes: 0,
+      },
+      userId,
+      tags,
+      views,
+    };
+    try {
+      await dispatch(createPost(postData));
+      navigate("/");
+    } catch (error) {
+      console.log(error);
+    }
+}
 
   return (
     <>
       {navigation.state ==='submitting' && <p>Creating Your Post....</p>}
-      <Form
+      <form onSubmit={handleSubmit}
         method="POST"
       >
         <div className="mb-3">
@@ -84,43 +120,9 @@ const CreatePost = () => {
             navigation.state ==='submitting' ? 'Creating....' : 'Post'
           }
         </button>
-      </Form>
+      </form>
     </>
   );
 };
-
-export const createPostAction = async ({request})=>{
-
-  const formData = await request.formData()
-  const title = formData.get('title');
-  const body = formData.get('body');
-  const reactions = Number(formData.get('reactions'));
-  const userId = formData.get('userId');
-  const tagsInput = formData.get('tags');
-  const tags = tagsInput.split(' ')
-  const views = Number(formData.get('views'));
-
-  const postdata = {
-      title,
-      body,
-      reactions: {
-        likes: reactions,
-        dislikes: 0,
-      },
-      userId,
-      tags,
-      views,
-    };
-
-    const response = await fetch("https://dummyjson.com/posts/add", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(postdata),
-    })
-    
-    const createdpost = await response.json()
-    console.log("Add Post ", createdpost)
-    return redirect('/')
-}
 
 export default CreatePost;
