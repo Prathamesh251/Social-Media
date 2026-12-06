@@ -4,10 +4,10 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   FiHome,
   FiBookmark,
-  FiPlusCircle,
+  FiPlus,
   FiUser,
   FiHash,
-  FiZap,
+  FiStar,
   FiX,
 } from "react-icons/fi";
 import { postActions } from "../store/PostSlice";
@@ -70,7 +70,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         />
       )}
       <aside className={`AppSidebar d-flex flex-column p-3 ${isOpen ? "open" : ""}`}>
-        <div className="d-flex align-items-center justify-content-between mb-4 px-1">
+        <div className="d-flex align-items-center justify-content-between mb-4 px-2 pt-1">
           <Link
             to="/"
             onClick={() => handleNavClick("all")}
@@ -78,25 +78,28 @@ const Sidebar = ({ isOpen, onClose }) => {
             style={{ color: "var(--app-text)" }}
           >
             <span
-              className="d-inline-flex align-items-center justify-content-center rounded-3 text-white"
+              className="d-inline-flex align-items-center justify-content-center rounded-circle"
               style={{
                 width: "34px",
                 height: "34px",
-                background: "linear-gradient(135deg, var(--app-accent), #ec4899)",
+                backgroundColor: "var(--app-pill-bg)",
+                color: "var(--app-pill-text)",
               }}
             >
-              <FiZap size={18} />
+              <FiStar size={16} />
             </span>
-            <span className="fs-5 fw-bold tracking-tight">Pulse</span>
+            <span className="fs-5 fw-bold" style={{ letterSpacing: "-0.03em" }}>
+              PULSE
+            </span>
           </Link>
 
           <button
             type="button"
-            className="btn btn-sm btn-outline-secondary d-lg-none p-1"
+            className="btn btn-sm btn-outline-secondary rounded-circle d-lg-none p-1"
             onClick={onClose}
             aria-label="Close navigation menu"
           >
-            <FiX size={18} />
+            <FiX size={16} />
           </button>
         </div>
 
@@ -109,8 +112,8 @@ const Sidebar = ({ isOpen, onClose }) => {
               `sidebar-link ${isActive && feedFilter === "all" ? "active" : ""}`
             }
           >
-            <FiHome size={18} />
-            <span>Home Feed</span>
+            <FiHome size={17} />
+            <span>Feed</span>
           </NavLink>
 
           <Link
@@ -121,8 +124,8 @@ const Sidebar = ({ isOpen, onClose }) => {
             }`}
           >
             <span className="d-flex align-items-center gap-3">
-              <FiBookmark size={18} />
-              <span>Saved Posts</span>
+              <FiBookmark size={17} />
+              <span>Saved</span>
             </span>
             {savedCount > 0 && (
               <span className="badge rounded-pill text-bg-secondary">
@@ -136,8 +139,8 @@ const Sidebar = ({ isOpen, onClose }) => {
             onClick={() => onClose?.()}
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
           >
-            <FiPlusCircle size={18} />
-            <span>Create Post</span>
+            <FiPlus size={17} />
+            <span>Create</span>
           </NavLink>
 
           <NavLink
@@ -145,16 +148,19 @@ const Sidebar = ({ isOpen, onClose }) => {
             onClick={() => onClose?.()}
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
           >
-            <FiUser size={18} />
+            <FiUser size={17} />
             <span>Profile</span>
           </NavLink>
         </nav>
 
         {/* Trending Topics */}
         {trendingTags.length > 0 && (
-          <div className="mb-auto px-1">
-            <div className="text-uppercase small fw-semibold text-secondary mb-2" style={{ fontSize: "0.72rem", letterSpacing: "0.06em" }}>
-              Trending Topics
+          <div className="mb-auto px-2">
+            <div
+              className="text-uppercase small fw-semibold text-secondary mb-2"
+              style={{ fontSize: "0.7rem", letterSpacing: "0.08em" }}
+            >
+              Trending
             </div>
             <div className="d-flex flex-wrap gap-2">
               {trendingTags.map((tag) => (
@@ -164,7 +170,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                   onClick={() => handleTagClick(tag)}
                   className={`tag-pill ${selectedTag === tag ? "active" : ""}`}
                 >
-                  <FiHash size={12} />
+                  <FiHash size={11} />
                   <span>{tag}</span>
                 </button>
               ))}
@@ -172,21 +178,21 @@ const Sidebar = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        <hr className="my-3" />
-
-        {/* Current User Footer */}
+        {/* Current User Bento Pill */}
         <Link
           to="/profile"
           onClick={() => onClose?.()}
-          className="d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none"
-          style={{ color: "var(--app-text)" }}
+          className="bento-dark-card d-flex align-items-center gap-2 p-2 px-3 text-decoration-none mt-3"
         >
           <span className="avatar-circle avatar-circle-sm">{initials}</span>
           <div className="min-w-0">
-            <div className="fw-semibold small text-truncate">
+            <div className="fw-semibold small text-truncate text-white">
               {user?.isAuthenticated ? user.name : "Guest Explorer"}
             </div>
-            <div className="text-secondary text-truncate" style={{ fontSize: "0.75rem" }}>
+            <div
+              className="text-truncate"
+              style={{ fontSize: "0.73rem", color: "#a1a1aa" }}
+            >
               @{user?.isAuthenticated ? user.username : "guest"}
             </div>
           </div>

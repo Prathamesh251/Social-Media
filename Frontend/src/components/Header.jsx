@@ -39,27 +39,30 @@ const Header = ({ onToggleSidebar }) => {
   return (
     <header className="AppHeader px-3 py-2">
       <div className="d-flex align-items-center justify-content-between gap-2 gap-md-3">
-        {/* Left: Mobile menu button + Search */}
-        <div className="d-flex align-items-center gap-2 flex-grow-1" style={{ maxWidth: "460px" }}>
+        {/* Left: Mobile menu button + Pill Search */}
+        <div
+          className="d-flex align-items-center gap-2 flex-grow-1"
+          style={{ maxWidth: "460px" }}
+        >
           <button
             type="button"
-            className="btn btn-outline-secondary d-lg-none p-2 d-inline-flex align-items-center"
+            className="btn btn-outline-secondary rounded-circle d-lg-none p-2 d-inline-flex align-items-center"
             onClick={onToggleSidebar}
             aria-label="Toggle navigation menu"
           >
-            <FiMenu size={18} />
+            <FiMenu size={17} />
           </button>
 
           <div className="position-relative flex-grow-1">
             <FiSearch
-              size={16}
+              size={15}
               className="position-absolute top-50 translate-middle-y text-secondary"
-              style={{ left: "12px", pointerEvents: "none" }}
+              style={{ left: "14px", pointerEvents: "none" }}
             />
             <input
               type="search"
               className="form-control form-control-sm ps-5 pe-4 rounded-pill"
-              placeholder="Search posts, topics, or tags..."
+              placeholder="Search creators, posts, #tags..."
               aria-label="Search posts"
               value={searchQuery}
               onChange={handleSearchChange}
@@ -68,7 +71,7 @@ const Header = ({ onToggleSidebar }) => {
               <button
                 type="button"
                 className="btn btn-link btn-sm p-0 position-absolute top-50 translate-middle-y text-secondary"
-                style={{ right: "10px" }}
+                style={{ right: "12px" }}
                 aria-label="Clear search"
                 onClick={() => dispatch(postActions.setSearchQuery(""))}
               >
@@ -87,27 +90,31 @@ const Header = ({ onToggleSidebar }) => {
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
             title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
           >
-            {theme === "light" ? <FiMoon size={16} /> : <FiSun size={16} />}
+            {theme === "light" ? <FiMoon size={15} /> : <FiSun size={15} />}
           </button>
 
           <Link
             to="/create-post"
-            className="btn btn-accent btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-medium"
+            className="btn btn-accent btn-sm rounded-pill px-3 d-none d-sm-inline-flex align-items-center gap-1"
           >
-            <FiPlus size={16} />
-            <span className="d-none d-sm-inline">Create Post</span>
+            <FiPlus size={15} />
+            <span>Create</span>
           </Link>
 
           {user?.isAuthenticated ? (
             <div className="d-flex align-items-center gap-2 ms-1">
               <Link
                 to="/profile"
-                className="d-flex align-items-center gap-2 text-decoration-none"
+                className="d-flex align-items-center gap-2 text-decoration-none px-2 py-1 rounded-pill"
+                style={{
+                  backgroundColor: "var(--app-surface-muted)",
+                  color: "var(--app-text)",
+                }}
                 title="View profile"
               >
                 <span className="avatar-circle avatar-circle-sm">{initials}</span>
-                <span className="d-none d-md-inline fw-medium small" style={{ color: "var(--app-text)" }}>
-                  {user.name}
+                <span className="d-none d-md-inline fw-semibold small pe-1">
+                  @{user.username}
                 </span>
               </Link>
               <button
@@ -117,7 +124,7 @@ const Header = ({ onToggleSidebar }) => {
                   dispatch(authActions.logout());
                   dispatch(
                     uiActions.addToast({
-                      message: "You have been signed out.",
+                      message: "Signed out.",
                       type: "success",
                     })
                   );
@@ -125,21 +132,21 @@ const Header = ({ onToggleSidebar }) => {
                 aria-label="Sign out"
                 title="Sign out"
               >
-                <FiLogOut size={15} />
+                <FiLogOut size={14} />
               </button>
             </div>
           ) : (
             <div className="d-flex align-items-center gap-2 ms-1">
               <button
                 type="button"
-                className="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                className="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-medium"
                 onClick={() => dispatch(uiActions.openAuthModal("login"))}
               >
                 Log in
               </button>
               <button
                 type="button"
-                className="btn btn-dark btn-sm rounded-pill px-3 d-none d-sm-inline-block"
+                className="btn btn-accent btn-sm rounded-pill px-3 d-none d-sm-inline-block"
                 onClick={() => dispatch(uiActions.openAuthModal("signup"))}
               >
                 Sign up

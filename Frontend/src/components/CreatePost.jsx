@@ -131,8 +131,8 @@ const CreatePost = () => {
       </button>
 
       <div className="surface-card p-4 p-md-5">
-        <h1 className="h4 fw-bold mb-1">
-          {isEditing ? "Edit Post" : "Create a New Post"}
+        <h1 className="h4 fw-bold mb-1" style={{ letterSpacing: "-0.02em" }}>
+          {isEditing ? "Edit Post" : "Create Post"}
         </h1>
         <p className="text-secondary small mb-4">
           {isEditing

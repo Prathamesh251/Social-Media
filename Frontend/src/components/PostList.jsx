@@ -89,7 +89,7 @@ const PostList = () => {
 
   if (error && posts.length === 0) {
     return (
-      <div className="surface-card p-4 text-center my-3">
+      <div className="surface-card p-5 text-center my-3">
         <p className="text-danger fw-medium mb-3">{error}</p>
         <button
           type="button"
@@ -105,45 +105,34 @@ const PostList = () => {
 
   return (
     <section aria-label="Social media feed">
-      {/* Feed Filter & Sort Bar */}
-      <div className="surface-card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div className="btn-group btn-group-sm" role="group" aria-label="Feed filter">
-          <button
-            type="button"
-            className={`btn ${
-              feedFilter === "all" ? "btn-accent" : "btn-outline-secondary"
-            }`}
-            onClick={() => dispatch(postActions.setFeedFilter("all"))}
-          >
-            All Posts
-          </button>
-          <button
-            type="button"
-            className={`btn ${
-              feedFilter === "saved" ? "btn-accent" : "btn-outline-secondary"
-            }`}
-            onClick={() => dispatch(postActions.setFeedFilter("saved"))}
-          >
-            Saved
-          </button>
-          <button
-            type="button"
-            className={`btn ${
-              feedFilter === "mine" ? "btn-accent" : "btn-outline-secondary"
-            }`}
-            onClick={() => dispatch(postActions.setFeedFilter("mine"))}
-          >
-            My Posts
-          </button>
+      {/* Monochrome Pill Filter & Sort Bar */}
+      <div className="surface-card p-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div className="d-flex gap-1" role="group" aria-label="Feed filter">
+          {[
+            { key: "all", label: "All" },
+            { key: "saved", label: "Saved" },
+            { key: "mine", label: "Mine" },
+          ].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`btn btn-sm rounded-pill px-3 ${
+                feedFilter === item.key ? "btn-accent" : "btn-link text-decoration-none text-secondary"
+              }`}
+              onClick={() => dispatch(postActions.setFeedFilter(item.key))}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
 
         <div className="d-flex align-items-center gap-2">
           <label htmlFor="feed-sort" className="small text-secondary mb-0">
-            Sort:
+            Sort
           </label>
           <select
             id="feed-sort"
-            className="form-select form-select-sm"
+            className="form-select form-select-sm rounded-pill"
             style={{ width: "auto" }}
             value={sortBy}
             onChange={(e) => dispatch(postActions.setSortBy(e.target.value))}
@@ -155,7 +144,7 @@ const PostList = () => {
         </div>
       </div>
 
-      {/* Active Tag / Search Banner */}
+      {/* Active Tag / Search Chips */}
       {(selectedTag || searchQuery.trim()) && (
         <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
           {selectedTag && (
@@ -174,7 +163,7 @@ const PostList = () => {
           )}
           {searchQuery.trim() && (
             <span className="tag-pill active">
-              <span>Search: &ldquo;{searchQuery.trim()}&rdquo;</span>
+              <span>&ldquo;{searchQuery.trim()}&rdquo;</span>
               <button
                 type="button"
                 className="btn btn-link btn-sm p-0 ms-1 text-reset d-inline-flex"

@@ -11,6 +11,7 @@ import {
   FiEdit2,
   FiEye,
   FiHash,
+  FiCheck,
 } from "react-icons/fi";
 import { deletePost, postActions } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
@@ -21,11 +22,11 @@ const formatRelativeTime = (isoString) => {
   const diffMs = Date.now() - new Date(isoString).getTime();
   const mins = Math.floor(diffMs / 60000);
   if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return `${mins}m`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return `${hrs}h`;
   const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  return `${days}d`;
 };
 
 const Post = ({ post }) => {
@@ -43,7 +44,7 @@ const Post = ({ post }) => {
     : `Creator #${post.userId || 1}`;
   const authorHandle = isOwnPost
     ? `@${currentUser.username}`
-    : `@user${post.userId || 1}`;
+    : `@creator_${post.userId || 1}`;
   const initials = authorName
     .split(" ")
     .map((w) => w[0])
@@ -77,14 +78,14 @@ const Post = ({ post }) => {
       await navigator.clipboard.writeText(url);
       dispatch(
         uiActions.addToast({
-          message: "Post link copied to clipboard!",
+          message: "Link copied!",
           type: "success",
         })
       );
     } catch {
       dispatch(
         uiActions.addToast({
-          message: `Share link: /posts/${post.id}`,
+          message: `Share: /posts/${post.id}`,
           type: "success",
         })
       );
@@ -99,17 +100,28 @@ const Post = ({ post }) => {
   return (
     <>
       <article className="surface-card post-card p-3 p-md-4 mb-3">
-        {/* Card Header: Author + Actions */}
+        {/* Card Header: Author + Verified Badge + Actions */}
         <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
           <div className="d-flex align-items-center gap-2">
             <span className="avatar-circle">{initials}</span>
             <div>
-              <div className="d-flex align-items-center gap-2 flex-wrap">
-                <span className="fw-semibold">{authorName}</span>
-                <span className="text-secondary small">{authorHandle}</span>
-              </div>
-              <div className="text-secondary" style={{ fontSize: "0.78rem" }}>
-                {formatRelativeTime(post.createdAt)}
+              <div className="d-flex align-items-center gap-1 flex-wrap">
+                <span className="fw-bold">{authorName}</span>
+                <span
+                  className="d-inline-flex align-items-center justify-content-center rounded-circle"
+                  style={{
+                    width: "16px",
+                    height: "16px",
+                    backgroundColor: "var(--app-pill-bg)",
+                    color: "var(--app-pill-text)",
+                  }}
+                  title="Verified creator"
+                >
+                  <FiCheck size={10} />
+                </span>
+                <span className="text-secondary small ms-1">
+                  {authorHandle} · {formatRelativeTime(post.createdAt)}
+                </span>
               </div>
             </div>
           </div>
@@ -122,7 +134,7 @@ const Post = ({ post }) => {
               aria-label="Edit post"
               onClick={() => navigate(`/edit-post/${post.id}`)}
             >
-              <FiEdit2 size={15} />
+              <FiEdit2 size={14} />
             </button>
             <button
               type="button"
@@ -131,7 +143,7 @@ const Post = ({ post }) => {
               aria-label="Delete post"
               onClick={() => setConfirmOpen(true)}
             >
-              <FiTrash2 size={15} />
+              <FiTrash2 size={14} />
             </button>
           </div>
         </div>
@@ -142,8 +154,10 @@ const Post = ({ post }) => {
           className="text-decoration-none d-block mb-3"
           style={{ color: "inherit" }}
         >
-          <h3 className="h5 fw-bold mb-2">{post.title}</h3>
-          <p className="mb-0 text-secondary" style={{ lineHeight: 1.6 }}>
+          <h3 className="h5 fw-bold mb-2" style={{ letterSpacing: "-0.02em" }}>
+            {post.title}
+          </h3>
+          <p className="mb-0 text-secondary" style={{ lineHeight: 1.65 }}>
             {post.body}
           </p>
         </Link>
@@ -158,7 +172,7 @@ const Post = ({ post }) => {
                 onClick={() => dispatch(postActions.setSelectedTag(tag))}
                 className={`tag-pill ${selectedTag === tag ? "active" : ""}`}
               >
-                <FiHash size={12} />
+                <FiHash size={11} />
                 <span>{tag}</span>
               </button>
             ))}
@@ -166,11 +180,8 @@ const Post = ({ post }) => {
         )}
 
         {/* Action Bar */}
-        <div
-          className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top"
-          style={{ borderColor: "var(--app-border)" }}
-        >
-          <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2">
+          <div className="d-flex align-items-center gap-2 flex-wrap">
             <button
               type="button"
               className={`action-btn ${post.likedByMe ? "liked" : ""}`}
@@ -178,7 +189,7 @@ const Post = ({ post }) => {
               aria-pressed={Boolean(post.likedByMe)}
               aria-label={`Like post (${likesCount})`}
             >
-              <FiHeart size={16} />
+              <FiHeart size={15} />
               <span>{likesCount}</span>
             </button>
 
@@ -189,7 +200,7 @@ const Post = ({ post }) => {
               aria-pressed={Boolean(post.dislikedByMe)}
               aria-label={`Dislike post (${dislikesCount})`}
             >
-              <FiThumbsDown size={15} />
+              <FiThumbsDown size={14} />
               <span>{dislikesCount}</span>
             </button>
 
@@ -198,7 +209,7 @@ const Post = ({ post }) => {
               className="action-btn text-decoration-none"
               aria-label="View comments and details"
             >
-              <FiMessageSquare size={16} />
+              <FiMessageSquare size={15} />
               <span>{commentsCount > 0 ? commentsCount : "Discuss"}</span>
             </Link>
 
@@ -207,12 +218,12 @@ const Post = ({ post }) => {
               style={{ cursor: "default" }}
               title="Views"
             >
-              <FiEye size={15} />
+              <FiEye size={14} />
               <span>{post.views ?? 0}</span>
             </span>
           </div>
 
-          <div className="d-flex align-items-center gap-1">
+          <div className="d-flex align-items-center gap-2">
             <button
               type="button"
               className={`action-btn ${post.bookmarked ? "bookmarked" : ""}`}
@@ -221,8 +232,8 @@ const Post = ({ post }) => {
                 dispatch(
                   uiActions.addToast({
                     message: post.bookmarked
-                      ? "Removed from saved posts."
-                      : "Saved to bookmarks.",
+                      ? "Removed from saved."
+                      : "Saved to collection.",
                     type: "success",
                   })
                 );
@@ -231,7 +242,7 @@ const Post = ({ post }) => {
               aria-label={post.bookmarked ? "Remove bookmark" : "Bookmark post"}
               title={post.bookmarked ? "Saved" : "Save post"}
             >
-              <FiBookmark size={16} />
+              <FiBookmark size={15} />
             </button>
 
             <button
@@ -241,7 +252,7 @@ const Post = ({ post }) => {
               aria-label="Share post link"
               title="Copy link"
             >
-              <FiShare2 size={16} />
+              <FiShare2 size={15} />
             </button>
           </div>
         </div>
