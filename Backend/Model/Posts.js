@@ -1,38 +1,75 @@
 const mongoose = require("mongoose");
 
-const postSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
+const commentSchema = new mongoose.Schema(
+  {
+    body: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    user: {
+      id: { type: String, default: "1" },
+      username: { type: String, default: "guest" },
+      fullName: { type: String, default: "Guest User" },
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
+  {
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
+);
 
-  body: {
-    type: String,
-    required: true,
-  },
-
-  userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-  },
-
-  reactions: {
-    likes: {
+const postSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    body: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    userId: {
+      type: String,
+      default: "1",
+    },
+    reactions: {
+      likes: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+      dislikes: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+    },
+    tags: {
+      type: [String],
+      default: [],
+    },
+    views: {
       type: Number,
       default: 0,
+      min: 0,
     },
-    comments:{
-      type: String,
-      default: "",
+    comments: {
+      type: [commentSchema],
+      default: [],
     },
   },
-
-  tags: [String],
-
-  views: {
-    type: Number,
-    default: 0,
-  },
-});
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
+);
 
 module.exports = mongoose.model("Post", postSchema);

@@ -1,40 +1,43 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
-const API_BASE = "https://dummyjson.com/posts";
+const API_BASE = `${import.meta.env.VITE_API_BASE_URL || ""}/api/posts`;
+
+const normalizeComment = (comment) => ({
+  ...comment,
+  id: comment.id || comment._id,
+});
+
+const normalizePost = (post, existing = {}) => ({
+  ...post,
+  id: post.id || post._id,
+  reactions: {
+    likes: post.reactions?.likes ?? 0,
+    dislikes: post.reactions?.dislikes ?? 0,
+  },
+  tags: Array.isArray(post.tags) ? post.tags : [],
+  views: post.views ?? 0,
+  comments: Array.isArray(post.comments)
+    ? post.comments.map(normalizeComment)
+    : [],
+  likedByMe: existing.likedByMe ?? false,
+  dislikedByMe: existing.dislikedByMe ?? false,
+  bookmarked: existing.bookmarked ?? false,
+});
 
 export const fetchPosts = createAsyncThunk("posts/fetchPosts", async () => {
-  const response = await fetch(`${API_BASE}?limit=20`);
+  const response = await fetch(API_BASE);
   if (!response.ok) {
     throw new Error("Failed to fetch posts");
   }
   const data = await response.json();
-  return data.posts.map((post) => ({
-    ...post,
-    createdAt: post.createdAt || new Date(Date.now() - post.id * 3600000).toISOString(),
-    comments: [],
-    commentsLoaded: false,
-    likedByMe: false,
-    dislikedByMe: false,
-    bookmarked: false,
-  }));
+  const postsArray = Array.isArray(data) ? data : data.posts || [];
+  return postsArray.map((post) => normalizePost(post));
 });
-
-export const fetchPostComments = createAsyncThunk(
-  "posts/fetchPostComments",
-  async (postId) => {
-    const response = await fetch(`${API_BASE}/${postId}/comments`);
-    if (!response.ok) {
-      return { postId, comments: [] };
-    }
-    const data = await response.json();
-    return { postId, comments: data.comments || [] };
-  }
-);
 
 export const createPost = createAsyncThunk(
   "posts/createPost",
   async (postData) => {
-    const response = await fetch(`${API_BASE}/add`, {
+    const response = await fetch(API_BASE, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -43,54 +46,85 @@ export const createPost = createAsyncThunk(
     });
 
     if (!response.ok) {
-      throw new Error("Failed to create post");
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to create post");
     }
 
     const data = await response.json();
-    return {
-      ...postData,
-      ...data,
-      id: Date.now(),
-      createdAt: new Date().toISOString(),
-      comments: [],
-      commentsLoaded: true,
-      likedByMe: false,
-      dislikedByMe: false,
-      bookmarked: false,
-    };
+    return normalizePost(data.post || data);
   }
 );
 
 export const updatePost = createAsyncThunk(
   "posts/updatePost",
   async ({ id, updates }) => {
-    // DummyJSON only has posts 1..251; locally created posts use Date.now() IDs
-    if (Number(id) <= 251) {
-      const response = await fetch(`${API_BASE}/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
-      if (!response.ok) {
-        throw new Error("Failed to update post");
-      }
+    const response = await fetch(`${API_BASE}/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to update post");
     }
-    return { id, updates };
+
+    const data = await response.json();
+    return normalizePost(data.post || data);
   }
 );
 
 export const deletePost = createAsyncThunk(
   "posts/deletePost",
   async (postId) => {
-    if (Number(postId) <= 251) {
-      const response = await fetch(`${API_BASE}/${postId}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        throw new Error("Failed to delete post");
-      }
+    const response = await fetch(`${API_BASE}/${postId}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to delete post");
     }
+
     return postId;
+  }
+);
+
+export const addComment = createAsyncThunk(
+  "posts/addComment",
+  async ({ postId, body, user }) => {
+    const response = await fetch(`${API_BASE}/${postId}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body, user }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to add comment");
+    }
+
+    const data = await response.json();
+    return {
+      postId,
+      comment: normalizeComment(data.comment),
+    };
+  }
+);
+
+export const syncPostStats = createAsyncThunk(
+  "posts/syncPostStats",
+  async ({ id, updates }) => {
+    const response = await fetch(`${API_BASE}/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+    if (!response.ok) {
+      throw new Error("Failed to sync post stats");
+    }
+    const data = await response.json();
+    return normalizePost(data.post || data);
   }
 );
 
@@ -110,7 +144,9 @@ const postSlice = createSlice({
 
   reducers: {
     toggleLike: (state, action) => {
-      const post = state.posts.find((p) => String(p.id) === String(action.payload));
+      const post = state.posts.find(
+        (p) => String(p.id) === String(action.payload)
+      );
       if (!post) return;
       if (!post.reactions) post.reactions = { likes: 0, dislikes: 0 };
 
@@ -122,18 +158,26 @@ const postSlice = createSlice({
         post.reactions.likes = (post.reactions.likes || 0) + 1;
         if (post.dislikedByMe) {
           post.dislikedByMe = false;
-          post.reactions.dislikes = Math.max(0, (post.reactions.dislikes || 0) - 1);
+          post.reactions.dislikes = Math.max(
+            0,
+            (post.reactions.dislikes || 0) - 1
+          );
         }
       }
     },
     toggleDislike: (state, action) => {
-      const post = state.posts.find((p) => String(p.id) === String(action.payload));
+      const post = state.posts.find(
+        (p) => String(p.id) === String(action.payload)
+      );
       if (!post) return;
       if (!post.reactions) post.reactions = { likes: 0, dislikes: 0 };
 
       if (post.dislikedByMe) {
         post.dislikedByMe = false;
-        post.reactions.dislikes = Math.max(0, (post.reactions.dislikes || 0) - 1);
+        post.reactions.dislikes = Math.max(
+          0,
+          (post.reactions.dislikes || 0) - 1
+        );
       } else {
         post.dislikedByMe = true;
         post.reactions.dislikes = (post.reactions.dislikes || 0) + 1;
@@ -144,31 +188,17 @@ const postSlice = createSlice({
       }
     },
     toggleBookmark: (state, action) => {
-      const post = state.posts.find((p) => String(p.id) === String(action.payload));
+      const post = state.posts.find(
+        (p) => String(p.id) === String(action.payload)
+      );
       if (post) {
         post.bookmarked = !post.bookmarked;
       }
     },
-    addComment: (state, action) => {
-      const { postId, body, user } = action.payload;
-      const post = state.posts.find((p) => String(p.id) === String(postId));
-      if (!post) return;
-      if (!post.comments) post.comments = [];
-      post.comments.unshift({
-        id: Date.now(),
-        body,
-        postId,
-        likes: 0,
-        user: {
-          id: user?.id || 1,
-          username: user?.username || "guest",
-          fullName: user?.name || "Guest User",
-        },
-        createdAt: new Date().toISOString(),
-      });
-    },
     incrementViews: (state, action) => {
-      const post = state.posts.find((p) => String(p.id) === String(action.payload));
+      const post = state.posts.find(
+        (p) => String(p.id) === String(action.payload)
+      );
       if (post) {
         post.views = (post.views || 0) + 1;
       }
@@ -206,14 +236,6 @@ const postSlice = createSlice({
         state.fetching = false;
         state.error = action.error.message || "Failed to fetch posts";
       })
-      .addCase(fetchPostComments.fulfilled, (state, action) => {
-        const { postId, comments } = action.payload;
-        const post = state.posts.find((p) => String(p.id) === String(postId));
-        if (post && !post.commentsLoaded) {
-          post.comments = comments;
-          post.commentsLoaded = true;
-        }
-      })
       .addCase(createPost.pending, (state) => {
         state.submitting = true;
         state.error = null;
@@ -233,13 +255,12 @@ const postSlice = createSlice({
       })
       .addCase(updatePost.fulfilled, (state, action) => {
         state.submitting = false;
-        const { id, updates } = action.payload;
-        const index = state.posts.findIndex((p) => String(p.id) === String(id));
+        const updated = action.payload;
+        const index = state.posts.findIndex(
+          (p) => String(p.id) === String(updated.id)
+        );
         if (index !== -1) {
-          state.posts[index] = {
-            ...state.posts[index],
-            ...updates,
-          };
+          state.posts[index] = normalizePost(updated, state.posts[index]);
         }
       })
       .addCase(updatePost.rejected, (state, action) => {
@@ -253,6 +274,14 @@ const postSlice = createSlice({
       })
       .addCase(deletePost.rejected, (state, action) => {
         state.error = action.error.message || "Failed to delete post";
+      })
+      .addCase(addComment.fulfilled, (state, action) => {
+        const { postId, comment } = action.payload;
+        const post = state.posts.find((p) => String(p.id) === String(postId));
+        if (post) {
+          if (!post.comments) post.comments = [];
+          post.comments.unshift(comment);
+        }
       });
   },
 });

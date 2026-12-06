@@ -13,7 +13,7 @@ import {
   FiHash,
   FiCheck,
 } from "react-icons/fi";
-import { deletePost, postActions } from "../store/PostSlice";
+import { deletePost, postActions, syncPostStats } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import ConfirmDialog from "./ConfirmDialog";
 
@@ -96,6 +96,42 @@ const Post = ({ post }) => {
   const likesCount = post.reactions?.likes ?? 0;
   const dislikesCount = post.reactions?.dislikes ?? 0;
   const commentsCount = post.comments?.length ?? 0;
+
+  const handleToggleLike = () => {
+    const nextLikes = post.likedByMe
+      ? Math.max(0, likesCount - 1)
+      : likesCount + 1;
+    const nextDislikes =
+      !post.likedByMe && post.dislikedByMe
+        ? Math.max(0, dislikesCount - 1)
+        : dislikesCount;
+
+    dispatch(postActions.toggleLike(post.id));
+    dispatch(
+      syncPostStats({
+        id: post.id,
+        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
+      })
+    );
+  };
+
+  const handleToggleDislike = () => {
+    const nextDislikes = post.dislikedByMe
+      ? Math.max(0, dislikesCount - 1)
+      : dislikesCount + 1;
+    const nextLikes =
+      !post.dislikedByMe && post.likedByMe
+        ? Math.max(0, likesCount - 1)
+        : likesCount;
+
+    dispatch(postActions.toggleDislike(post.id));
+    dispatch(
+      syncPostStats({
+        id: post.id,
+        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
+      })
+    );
+  };
 
   return (
     <>
@@ -185,7 +221,7 @@ const Post = ({ post }) => {
             <button
               type="button"
               className={`action-btn ${post.likedByMe ? "liked" : ""}`}
-              onClick={() => dispatch(postActions.toggleLike(post.id))}
+              onClick={handleToggleLike}
               aria-pressed={Boolean(post.likedByMe)}
               aria-label={`Like post (${likesCount})`}
             >
@@ -196,7 +232,7 @@ const Post = ({ post }) => {
             <button
               type="button"
               className={`action-btn ${post.dislikedByMe ? "disliked" : ""}`}
-              onClick={() => dispatch(postActions.toggleDislike(post.id))}
+              onClick={handleToggleDislike}
               aria-pressed={Boolean(post.dislikedByMe)}
               aria-label={`Dislike post (${dislikesCount})`}
             >

@@ -14,9 +14,10 @@ import {
   FiHash,
 } from "react-icons/fi";
 import {
+  addComment,
   deletePost,
-  fetchPostComments,
   postActions,
+  syncPostStats,
 } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import ConfirmDialog from "./ConfirmDialog";
@@ -37,16 +38,19 @@ const PostDetails = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const hasStorePost = Boolean(storePost);
-  const commentsLoaded = Boolean(storePost?.commentsLoaded);
 
   useEffect(() => {
-    if (hasStorePost && !commentsLoaded && Number(postId) <= 251) {
-      dispatch(fetchPostComments(postId));
-    }
     if (hasStorePost) {
       dispatch(postActions.incrementViews(postId));
+      dispatch(
+        syncPostStats({
+          id: postId,
+          updates: { views: (storePost.views || 0) + 1 },
+        })
+      );
     }
-  }, [dispatch, postId, hasStorePost, commentsLoaded]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, postId, hasStorePost]);
 
   if (!post) {
     return (
@@ -66,25 +70,34 @@ const PostDetails = () => {
     );
   }
 
-  const handleAddComment = (e) => {
+  const handleAddComment = async (e) => {
     e.preventDefault();
     const trimmed = commentText.trim();
     if (!trimmed) return;
 
-    dispatch(
-      postActions.addComment({
-        postId: post.id,
-        body: trimmed,
-        user: currentUser,
-      })
-    );
-    setCommentText("");
-    dispatch(
-      uiActions.addToast({
-        message: "Comment posted!",
-        type: "success",
-      })
-    );
+    try {
+      await dispatch(
+        addComment({
+          postId: post.id,
+          body: trimmed,
+          user: currentUser,
+        })
+      ).unwrap();
+      setCommentText("");
+      dispatch(
+        uiActions.addToast({
+          message: "Comment posted!",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Failed to post comment.",
+          type: "danger",
+        })
+      );
+    }
   };
 
   const handleDelete = async () => {
@@ -116,6 +129,42 @@ const PostDetails = () => {
         })
       );
     }
+  };
+
+  const handleToggleLike = () => {
+    const nextLikes = post.likedByMe
+      ? Math.max(0, (post.reactions?.likes ?? 0) - 1)
+      : (post.reactions?.likes ?? 0) + 1;
+    const nextDislikes =
+      !post.likedByMe && post.dislikedByMe
+        ? Math.max(0, (post.reactions?.dislikes ?? 0) - 1)
+        : (post.reactions?.dislikes ?? 0);
+
+    dispatch(postActions.toggleLike(post.id));
+    dispatch(
+      syncPostStats({
+        id: post.id,
+        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
+      })
+    );
+  };
+
+  const handleToggleDislike = () => {
+    const nextDislikes = post.dislikedByMe
+      ? Math.max(0, (post.reactions?.dislikes ?? 0) - 1)
+      : (post.reactions?.dislikes ?? 0) + 1;
+    const nextLikes =
+      !post.dislikedByMe && post.likedByMe
+        ? Math.max(0, (post.reactions?.likes ?? 0) - 1)
+        : (post.reactions?.likes ?? 0);
+
+    dispatch(postActions.toggleDislike(post.id));
+    dispatch(
+      syncPostStats({
+        id: post.id,
+        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
+      })
+    );
   };
 
   const comments = post.comments || [];
@@ -196,7 +245,7 @@ const PostDetails = () => {
             <button
               type="button"
               className={`action-btn ${post.likedByMe ? "liked" : ""}`}
-              onClick={() => dispatch(postActions.toggleLike(post.id))}
+              onClick={handleToggleLike}
             >
               <FiHeart size={16} />
               <span>{post.reactions?.likes ?? 0}</span>
@@ -204,7 +253,7 @@ const PostDetails = () => {
             <button
               type="button"
               className={`action-btn ${post.dislikedByMe ? "disliked" : ""}`}
-              onClick={() => dispatch(postActions.toggleDislike(post.id))}
+              onClick={handleToggleDislike}
             >
               <FiThumbsDown size={15} />
               <span>{post.reactions?.dislikes ?? 0}</span>
