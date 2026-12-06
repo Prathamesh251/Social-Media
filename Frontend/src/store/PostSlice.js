@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { POSTS_API_URL } from "../config/env";
 
-const API_BASE = `${import.meta.env.VITE_API_BASE_URL || ""}/api/posts`;
+const API_BASE = POSTS_API_URL;
 
 const normalizeComment = (comment) => ({
   ...comment,

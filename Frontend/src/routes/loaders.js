@@ -1,8 +1,8 @@
-const API_BASE = `${import.meta.env.VITE_API_BASE_URL || ""}/api/posts`;
+import { POSTS_API_URL } from "../config/env";
 
 export const postDetailsLoader = async ({ params }) => {
   try {
-    const response = await fetch(`${API_BASE}/${params.postId}`);
+    const response = await fetch(`${POSTS_API_URL}/${params.postId}`);
     if (!response.ok) {
       return null;
     }

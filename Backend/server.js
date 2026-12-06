@@ -1,13 +1,12 @@
-require("dotenv").config();
 const express = require("express");
+const env = require("./config/env");
 const connectDB = require("./utils/db");
 const postRouter = require("./router/postRouter");
 
 const app = express();
 
 app.use((req, res, next) => {
-  const allowedOrigin = process.env.CORS_ORIGIN || "*";
-  res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+  res.setHeader("Access-Control-Allow-Origin", env.corsOrigin);
   res.setHeader(
     "Access-Control-Allow-Methods",
     "GET, POST, PATCH, PUT, DELETE, OPTIONS"
@@ -22,7 +21,7 @@ app.use((req, res, next) => {
 app.use(express.json());
 
 app.get("/api/health", (req, res) => {
-  res.status(200).json({ status: "ok" });
+  res.status(200).json({ status: "ok", environment: env.nodeEnv });
 });
 
 app.use("/api/posts", postRouter);
@@ -38,10 +37,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
-
 connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  app.listen(env.port, () => {
+    console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
   });
 });
