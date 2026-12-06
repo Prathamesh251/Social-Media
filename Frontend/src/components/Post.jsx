@@ -1,0 +1,262 @@
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  FiHeart,
+  FiThumbsDown,
+  FiMessageSquare,
+  FiBookmark,
+  FiShare2,
+  FiTrash2,
+  FiEdit2,
+  FiEye,
+  FiHash,
+} from "react-icons/fi";
+import { deletePost, postActions } from "../store/PostSlice";
+import { uiActions } from "../store/uiSlice";
+import ConfirmDialog from "./ConfirmDialog";
+
+const formatRelativeTime = (isoString) => {
+  if (!isoString) return "Recently";
+  const diffMs = Date.now() - new Date(isoString).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+};
+
+const Post = ({ post }) => {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const selectedTag = useSelector((state) => state.posts.selectedTag);
+  const currentUser = useSelector((state) => state.auth.user);
+
+  const isOwnPost =
+    currentUser?.isAuthenticated &&
+    String(post.userId) === String(currentUser.id);
+  const authorName = isOwnPost
+    ? currentUser.name
+    : `Creator #${post.userId || 1}`;
+  const authorHandle = isOwnPost
+    ? `@${currentUser.username}`
+    : `@user${post.userId || 1}`;
+  const initials = authorName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handleConfirmDelete = async () => {
+    setConfirmOpen(false);
+    try {
+      await dispatch(deletePost(post.id)).unwrap();
+      dispatch(
+        uiActions.addToast({
+          message: "Post deleted.",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not delete post.",
+          type: "danger",
+        })
+      );
+    }
+  };
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/posts/${post.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      dispatch(
+        uiActions.addToast({
+          message: "Post link copied to clipboard!",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: `Share link: /posts/${post.id}`,
+          type: "success",
+        })
+      );
+    }
+  };
+
+  const tags = (post.tags || []).filter(Boolean);
+  const likesCount = post.reactions?.likes ?? 0;
+  const dislikesCount = post.reactions?.dislikes ?? 0;
+  const commentsCount = post.comments?.length ?? 0;
+
+  return (
+    <>
+      <article className="surface-card post-card p-3 p-md-4 mb-3">
+        {/* Card Header: Author + Actions */}
+        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
+          <div className="d-flex align-items-center gap-2">
+            <span className="avatar-circle">{initials}</span>
+            <div>
+              <div className="d-flex align-items-center gap-2 flex-wrap">
+                <span className="fw-semibold">{authorName}</span>
+                <span className="text-secondary small">{authorHandle}</span>
+              </div>
+              <div className="text-secondary" style={{ fontSize: "0.78rem" }}>
+                {formatRelativeTime(post.createdAt)}
+              </div>
+            </div>
+          </div>
+
+          <div className="d-flex align-items-center gap-1">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary border-0 rounded-circle p-2"
+              title="Edit post"
+              aria-label="Edit post"
+              onClick={() => navigate(`/edit-post/${post.id}`)}
+            >
+              <FiEdit2 size={15} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger border-0 rounded-circle p-2"
+              title="Delete post"
+              aria-label="Delete post"
+              onClick={() => setConfirmOpen(true)}
+            >
+              <FiTrash2 size={15} />
+            </button>
+          </div>
+        </div>
+
+        {/* Post Title & Body */}
+        <Link
+          to={`/posts/${post.id}`}
+          className="text-decoration-none d-block mb-3"
+          style={{ color: "inherit" }}
+        >
+          <h3 className="h5 fw-bold mb-2">{post.title}</h3>
+          <p className="mb-0 text-secondary" style={{ lineHeight: 1.6 }}>
+            {post.body}
+          </p>
+        </Link>
+
+        {/* Tags */}
+        {tags.length > 0 && (
+          <div className="d-flex flex-wrap gap-2 mb-3">
+            {tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => dispatch(postActions.setSelectedTag(tag))}
+                className={`tag-pill ${selectedTag === tag ? "active" : ""}`}
+              >
+                <FiHash size={12} />
+                <span>{tag}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Action Bar */}
+        <div
+          className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top"
+          style={{ borderColor: "var(--app-border)" }}
+        >
+          <div className="d-flex align-items-center gap-1 flex-wrap">
+            <button
+              type="button"
+              className={`action-btn ${post.likedByMe ? "liked" : ""}`}
+              onClick={() => dispatch(postActions.toggleLike(post.id))}
+              aria-pressed={Boolean(post.likedByMe)}
+              aria-label={`Like post (${likesCount})`}
+            >
+              <FiHeart size={16} />
+              <span>{likesCount}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`action-btn ${post.dislikedByMe ? "disliked" : ""}`}
+              onClick={() => dispatch(postActions.toggleDislike(post.id))}
+              aria-pressed={Boolean(post.dislikedByMe)}
+              aria-label={`Dislike post (${dislikesCount})`}
+            >
+              <FiThumbsDown size={15} />
+              <span>{dislikesCount}</span>
+            </button>
+
+            <Link
+              to={`/posts/${post.id}`}
+              className="action-btn text-decoration-none"
+              aria-label="View comments and details"
+            >
+              <FiMessageSquare size={16} />
+              <span>{commentsCount > 0 ? commentsCount : "Discuss"}</span>
+            </Link>
+
+            <span
+              className="action-btn"
+              style={{ cursor: "default" }}
+              title="Views"
+            >
+              <FiEye size={15} />
+              <span>{post.views ?? 0}</span>
+            </span>
+          </div>
+
+          <div className="d-flex align-items-center gap-1">
+            <button
+              type="button"
+              className={`action-btn ${post.bookmarked ? "bookmarked" : ""}`}
+              onClick={() => {
+                dispatch(postActions.toggleBookmark(post.id));
+                dispatch(
+                  uiActions.addToast({
+                    message: post.bookmarked
+                      ? "Removed from saved posts."
+                      : "Saved to bookmarks.",
+                    type: "success",
+                  })
+                );
+              }}
+              aria-pressed={Boolean(post.bookmarked)}
+              aria-label={post.bookmarked ? "Remove bookmark" : "Bookmark post"}
+              title={post.bookmarked ? "Saved" : "Save post"}
+            >
+              <FiBookmark size={16} />
+            </button>
+
+            <button
+              type="button"
+              className="action-btn"
+              onClick={handleShare}
+              aria-label="Share post link"
+              title="Copy link"
+            >
+              <FiShare2 size={16} />
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete this post?"
+        message={`"${post.title}" will be removed from your feed.`}
+        confirmLabel="Delete Post"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+};
+
+export default Post;

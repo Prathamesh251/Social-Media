@@ -1,0 +1,317 @@
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useLoaderData, useNavigate, useParams } from "react-router-dom";
+import {
+  FiArrowLeft,
+  FiHeart,
+  FiThumbsDown,
+  FiBookmark,
+  FiShare2,
+  FiEdit2,
+  FiTrash2,
+  FiEye,
+  FiSend,
+  FiHash,
+} from "react-icons/fi";
+import {
+  deletePost,
+  fetchPostComments,
+  postActions,
+} from "../store/PostSlice";
+import { uiActions } from "../store/uiSlice";
+import ConfirmDialog from "./ConfirmDialog";
+
+const PostDetails = () => {
+  const { postId } = useParams();
+  const loaderPost = useLoaderData();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const storePost = useSelector((state) =>
+    state.posts.posts.find((p) => String(p.id) === String(postId))
+  );
+  const currentUser = useSelector((state) => state.auth.user);
+
+  const post = storePost || loaderPost;
+  const [commentText, setCommentText] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const hasStorePost = Boolean(storePost);
+  const commentsLoaded = Boolean(storePost?.commentsLoaded);
+
+  useEffect(() => {
+    if (hasStorePost && !commentsLoaded && Number(postId) <= 251) {
+      dispatch(fetchPostComments(postId));
+    }
+    if (hasStorePost) {
+      dispatch(postActions.incrementViews(postId));
+    }
+  }, [dispatch, postId, hasStorePost, commentsLoaded]);
+
+  if (!post) {
+    return (
+      <div className="surface-card p-5 text-center my-3">
+        <h2 className="h4 fw-bold mb-2">Post not found</h2>
+        <p className="text-secondary mb-4">
+          This post may have been deleted or does not exist.
+        </p>
+        <button
+          type="button"
+          className="btn btn-accent rounded-pill px-4"
+          onClick={() => navigate("/")}
+        >
+          Back to Feed
+        </button>
+      </div>
+    );
+  }
+
+  const handleAddComment = (e) => {
+    e.preventDefault();
+    const trimmed = commentText.trim();
+    if (!trimmed) return;
+
+    dispatch(
+      postActions.addComment({
+        postId: post.id,
+        body: trimmed,
+        user: currentUser,
+      })
+    );
+    setCommentText("");
+    dispatch(
+      uiActions.addToast({
+        message: "Comment posted!",
+        type: "success",
+      })
+    );
+  };
+
+  const handleDelete = async () => {
+    setConfirmOpen(false);
+    await dispatch(deletePost(post.id));
+    dispatch(
+      uiActions.addToast({
+        message: "Post deleted.",
+        type: "success",
+      })
+    );
+    navigate("/");
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      dispatch(
+        uiActions.addToast({
+          message: "Link copied to clipboard!",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Copy failed — use the browser URL bar.",
+          type: "danger",
+        })
+      );
+    }
+  };
+
+  const comments = post.comments || [];
+  const tags = (post.tags || []).filter(Boolean);
+
+  return (
+    <div>
+      <button
+        type="button"
+        className="btn btn-link text-decoration-none px-0 mb-3 d-inline-flex align-items-center gap-2 text-secondary"
+        onClick={() => navigate(-1)}
+      >
+        <FiArrowLeft size={16} />
+        <span>Back</span>
+      </button>
+
+      <article className="surface-card p-4 mb-4">
+        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
+          <div className="d-flex align-items-center gap-2">
+            <span className="avatar-circle">
+              U{post.userId || 1}
+            </span>
+            <div>
+              <div className="fw-semibold">Creator #{post.userId || 1}</div>
+              <div className="text-secondary small">@user{post.userId || 1}</div>
+            </div>
+          </div>
+
+          <div className="d-flex align-items-center gap-1">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+              onClick={() => navigate(`/edit-post/${post.id}`)}
+            >
+              <FiEdit2 size={14} />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1"
+              onClick={() => setConfirmOpen(true)}
+            >
+              <FiTrash2 size={14} />
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+
+        <h1 className="h3 fw-bold mb-3">{post.title}</h1>
+        <p className="fs-6 mb-4" style={{ lineHeight: 1.7 }}>
+          {post.body}
+        </p>
+
+        {tags.length > 0 && (
+          <div className="d-flex flex-wrap gap-2 mb-4">
+            {tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className="tag-pill"
+                onClick={() => {
+                  dispatch(postActions.setSelectedTag(tag));
+                  navigate("/");
+                }}
+              >
+                <FiHash size={12} />
+                <span>{tag}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div
+          className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-3 border-top"
+          style={{ borderColor: "var(--app-border)" }}
+        >
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              className={`action-btn ${post.likedByMe ? "liked" : ""}`}
+              onClick={() => dispatch(postActions.toggleLike(post.id))}
+            >
+              <FiHeart size={16} />
+              <span>{post.reactions?.likes ?? 0}</span>
+            </button>
+            <button
+              type="button"
+              className={`action-btn ${post.dislikedByMe ? "disliked" : ""}`}
+              onClick={() => dispatch(postActions.toggleDislike(post.id))}
+            >
+              <FiThumbsDown size={15} />
+              <span>{post.reactions?.dislikes ?? 0}</span>
+            </button>
+            <span className="action-btn" style={{ cursor: "default" }}>
+              <FiEye size={15} />
+              <span>{post.views ?? 0} views</span>
+            </span>
+          </div>
+
+          <div className="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              className={`action-btn ${post.bookmarked ? "bookmarked" : ""}`}
+              onClick={() => dispatch(postActions.toggleBookmark(post.id))}
+            >
+              <FiBookmark size={16} />
+              <span>{post.bookmarked ? "Saved" : "Save"}</span>
+            </button>
+            <button type="button" className="action-btn" onClick={handleShare}>
+              <FiShare2 size={16} />
+              <span>Share</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      {/* Comments Section */}
+      <section id="comments" className="surface-card p-4" aria-label="Comments">
+        <h2 className="h5 fw-bold mb-3">
+          Comments ({comments.length})
+        </h2>
+
+        <form onSubmit={handleAddComment} className="mb-4">
+          <label htmlFor="new-comment" className="visually-hidden">
+            Write a comment
+          </label>
+          <div className="d-flex gap-2">
+            <input
+              id="new-comment"
+              type="text"
+              className="form-control"
+              placeholder="Write a thoughtful comment..."
+              required
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="btn btn-accent d-inline-flex align-items-center gap-1 px-3"
+            >
+              <FiSend size={15} />
+              <span className="d-none d-sm-inline">Post</span>
+            </button>
+          </div>
+        </form>
+
+        {comments.length === 0 ? (
+          <p className="text-secondary small mb-0">
+            No comments yet. Start the conversation!
+          </p>
+        ) : (
+          <div className="d-flex flex-column gap-3">
+            {comments.map((comment) => {
+              const name =
+                comment.user?.fullName || comment.user?.username || "User";
+              const initials = name
+                .split(" ")
+                .map((n) => n[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase();
+              return (
+                <div
+                  key={comment.id}
+                  className="p-3 rounded-3"
+                  style={{ backgroundColor: "var(--app-surface-muted)" }}
+                >
+                  <div className="d-flex align-items-center gap-2 mb-1">
+                    <span className="avatar-circle avatar-circle-sm">
+                      {initials}
+                    </span>
+                    <span className="fw-semibold small">{name}</span>
+                    <span className="text-secondary" style={{ fontSize: "0.75rem" }}>
+                      @{comment.user?.username || "user"}
+                    </span>
+                  </div>
+                  <p className="mb-0 small" style={{ lineHeight: 1.5 }}>
+                    {comment.body}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete this post?"
+        message={`"${post.title}" will be permanently removed.`}
+        confirmLabel="Delete Post"
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </div>
+  );
+};
+
+export default PostDetails;

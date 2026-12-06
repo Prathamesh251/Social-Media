@@ -1,0 +1,38 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { Provider } from "react-redux";
+import "bootstrap/dist/css/bootstrap.min.css";
+import App from "./routes/App.jsx";
+import CreatePost from "./components/CreatePost.jsx";
+import PostList from "./components/PostList.jsx";
+import PostDetails from "./components/PostDetails.jsx";
+import { postDetailsLoader } from "./routes/loaders.js";
+import Profile from "./components/Profile.jsx";
+import postListStore from "./store/store.js";
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <App />,
+    children: [
+      { path: "/", element: <PostList /> },
+      { path: "/create-post", element: <CreatePost /> },
+      { path: "/edit-post/:postId", element: <CreatePost /> },
+      {
+        path: "/posts/:postId",
+        element: <PostDetails />,
+        loader: postDetailsLoader,
+      },
+      { path: "/profile", element: <Profile /> },
+    ],
+  },
+]);
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <Provider store={postListStore}>
+      <RouterProvider router={router} />
+    </Provider>
+  </StrictMode>
+);
