@@ -6,7 +6,12 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "contract:emit": "prisma contract emit"
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "contract:emit": "prisma contract emit",
+    "db:migrate:plan": "prisma migration plan",
+    "db:migrate": "prisma db migrate",
+    "db:status": "prisma migration status"
   },
   "keywords": [],
   "author": "",
@@ -27,8 +32,11 @@
     "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "nodemon": "^3.1.14",
-    "prisma": "^8.0.0-rc.40"
+    "prisma": "^8.0.0-rc.40",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }

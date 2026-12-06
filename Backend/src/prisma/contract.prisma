@@ -3,9 +3,11 @@
 model User {
   id        Int                @id @default(autoincrement())
   email     String             @unique
-  username  String?
-  name      String?
+  username  String             @unique
+  name      String
+  bio       String?
   posts     Post[]
+  comments  Comment[]
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
@@ -13,9 +15,26 @@ model User {
 model Post {
   id        Int                @id @default(autoincrement())
   title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
+  body      String
+  user      User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId    Int?
+  likes     Int                @default(0)
+  dislikes  Int                @default(0)
+  tags      String[]
+  views     Int                @default(0)
+  comments  Comment[]
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
+}
+
+model Comment {
+  id             Int      @id @default(autoincrement())
+  body           String
+  post           Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId         Int
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId         Int?
+  authorName     String   @default("Guest User")
+  authorUsername String   @default("guest")
+  createdAt      DateTime @default(now()) @onCreate(now())
 }
