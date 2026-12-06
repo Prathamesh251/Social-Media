@@ -1,6 +1,7 @@
 const express = require("express");
 const env = require("./config/env");
 const connectDB = require("./utils/db");
+const healthRouter = require("./router/healthRouter");
 const postRouter = require("./router/postRouter");
 
 const app = express();
@@ -20,10 +21,7 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-app.get("/api/health", (req, res) => {
-  res.status(200).json({ status: "ok", environment: env.nodeEnv });
-});
-
+app.use("/api/health", healthRouter);
 app.use("/api/posts", postRouter);
 
 app.use((req, res) => {
