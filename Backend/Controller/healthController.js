@@ -1,12 +1,13 @@
-const mongoose = require("mongoose");
-const { Pool } = require("pg");
-const env = require("../config/env");
+import pg from "pg";
+import env from "../config/env.js";
+
+const { Pool } = pg;
 
 const pgPool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: env.databaseUrl,
 });
 
-exports.getLiveness = (req, res) => {
+export const getLiveness = (req, res) => {
   res.status(200).json({
     status: "ok",
     environment: env.nodeEnv,
@@ -15,25 +16,22 @@ exports.getLiveness = (req, res) => {
   });
 };
 
-exports.getReadiness = async (req, res) => {
-  const checks = {
-    postgres: "down",
-    mongodb: mongoose.connection.readyState === 1 ? "up" : "down",
-  };
+export const getReadiness = async (req, res) => {
+  let postgresStatus = "down";
 
   try {
-    if (process.env.DATABASE_URL) {
-      await pgPool.query("SELECT 1");
-      checks.postgres = "up";
-    }
+    await pgPool.query("SELECT 1");
+    postgresStatus = "up";
   } catch {
-    checks.postgres = "down";
+    postgresStatus = "down";
   }
 
-  const isReady = checks.postgres === "up";
+  const isReady = postgresStatus === "up";
   res.status(isReady ? 200 : 503).json({
     status: isReady ? "ready" : "degraded",
-    checks,
+    checks: {
+      postgres: postgresStatus,
+    },
     timestamp: new Date().toISOString(),
   });
 };

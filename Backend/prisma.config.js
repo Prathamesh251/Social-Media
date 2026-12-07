@@ -1,12 +1,12 @@
-require("dotenv/config");
-const {
-  defineConfig: ormConfig,
+import "dotenv/config";
+import {
+  defineConfig as ormConfig,
   postgres18,
   postgresDriver,
-} = require("@prisma/orm-postgres/config");
-const { definePrismaConfig } = require("prisma/config");
+} from "@prisma/orm-postgres/config";
+import { definePrismaConfig } from "prisma/config";
 
-module.exports = definePrismaConfig({
+export default definePrismaConfig({
   orm: ormConfig({
     contract: {
       path: "./src/prisma/contract.prisma",

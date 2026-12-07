@@ -1,9 +1,9 @@
-const express = require("express");
-const healthController = require("../Controller/healthController");
+import express from "express";
+import { getLiveness, getReadiness } from "../Controller/healthController.js";
 
 const healthRouter = express.Router();
 
-healthRouter.get("/", healthController.getLiveness);
-healthRouter.get("/ready", healthController.getReadiness);
+healthRouter.get("/", getLiveness);
+healthRouter.get("/ready", getReadiness);
 
-module.exports = healthRouter;
+export default healthRouter;

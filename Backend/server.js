@@ -1,8 +1,8 @@
-const express = require("express");
-const env = require("./config/env");
-const connectDB = require("./utils/db");
-const healthRouter = require("./router/healthRouter");
-const postRouter = require("./router/postRouter");
+import express from "express";
+import env from "./config/env.js";
+import healthRouter from "./router/healthRouter.js";
+import postRouter from "./router/postRouter.js";
+import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
@@ -24,19 +24,9 @@ app.use(express.json());
 app.use("/api/health", healthRouter);
 app.use("/api/posts", postRouter);
 
-app.use((req, res) => {
-  res.status(404).json({ message: "Route not found" });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
-app.use((err, req, res, next) => {
-  const status = err.name === "ValidationError" ? 400 : err.status || 500;
-  res.status(status).json({
-    message: err.message || "Internal server error",
-  });
-});
-
-connectDB().then(() => {
-  app.listen(env.port, () => {
-    console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
-  });
+app.listen(env.port, () => {
+  console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
 });

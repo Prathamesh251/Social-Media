@@ -1,13 +1,11 @@
-require("dotenv/config");
-const postgres = require("@prisma/orm-postgres/runtime").default;
-const { contractFromJson } = require("@prisma/orm-postgres/static");
-const contractJson = require("./contract.json");
+import "dotenv/config";
+import postgres from "@prisma/orm-postgres/runtime";
+import { contractFromJson } from "@prisma/orm-postgres/static";
+import contractJson from "./contract.json" with { type: "json" };
 
-const contract = contractFromJson(contractJson);
+export const contract = contractFromJson(contractJson);
 
-const db = postgres({
+export const db = postgres({
   contract,
   url: process.env.DATABASE_URL,
 });
-
-module.exports = { contract, db };

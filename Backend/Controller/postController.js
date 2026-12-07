@@ -1,126 +1,200 @@
-const mongoose = require("mongoose");
-const Posts = require("../Model/Posts");
+import { db } from "../src/prisma/db.js";
+import { AppError } from "../middleware/errorHandler.js";
 
-const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+const parsePostId = (rawId) => {
+  const id = Number(rawId);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
 
-exports.getPosts = async (req, res, next) => {
+const formatComment = (comment) => ({
+  id: comment.id,
+  body: comment.body,
+  postId: comment.postId,
+  createdAt: comment.createdAt,
+  user: {
+    id: comment.userId ?? 1,
+    username: comment.authorUsername || "guest",
+    fullName: comment.authorName || "Guest User",
+  },
+});
+
+const formatPost = (post) => ({
+  id: post.id,
+  title: post.title,
+  body: post.body,
+  userId: post.userId ?? 1,
+  tags: post.tags ?? [],
+  views: post.views ?? 0,
+  reactions: {
+    likes: post.likes ?? 0,
+    dislikes: post.dislikes ?? 0,
+  },
+  comments: Array.isArray(post.comments)
+    ? [...post.comments]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .map(formatComment)
+    : [],
+  createdAt: post.createdAt,
+  updatedAt: post.updatedAt,
+});
+
+const resolveExistingUserId = async (rawUserId) => {
+  const numericId = Number(rawUserId);
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    return null;
+  }
+  const user = await db.orm.public.User.where({ id: numericId }).first();
+  return user ? user.id : null;
+};
+
+export const getPosts = async (req, res, next) => {
   try {
-    const posts = await Posts.find().sort({ createdAt: -1 });
-    res.status(200).json(posts);
+    const posts = await db.orm.public.Post.include("comments")
+      .orderBy((p) => p.createdAt.desc())
+      .all();
+
+    res.status(200).json(posts.map(formatPost));
   } catch (error) {
     next(error);
   }
 };
 
-exports.getPost = async (req, res, next) => {
+export const getPost = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id)) {
-      return res.status(404).json({ message: "Post not found" });
+    const id = parsePostId(req.params.id);
+    if (!id) {
+      throw new AppError("Post not found", 404);
     }
-    const post = await Posts.findById(req.params.id);
+
+    const post = await db.orm.public.Post.where({ id })
+      .include("comments")
+      .first();
+
     if (!post) {
-      return res.status(404).json({ message: "Post not found" });
+      throw new AppError("Post not found", 404);
     }
-    res.status(200).json(post);
+
+    res.status(200).json(formatPost(post));
   } catch (error) {
     next(error);
   }
 };
 
-exports.createPost = async (req, res, next) => {
+export const createPost = async (req, res, next) => {
   try {
     const { title, body, userId, tags, reactions, views } = req.body;
-    const post = new Posts({
+    const validUserId = await resolveExistingUserId(userId);
+
+    const created = await db.orm.public.Post.create({
       title,
       body,
-      userId: userId !== undefined ? String(userId) : "1",
+      userId: validUserId,
       tags: Array.isArray(tags) ? tags : [],
-      reactions: reactions || { likes: 0, dislikes: 0 },
-      views: typeof views === "number" ? views : 0,
+      likes: reactions?.likes ?? 0,
+      dislikes: reactions?.dislikes ?? 0,
+      views: views ?? 0,
     });
-    await post.save();
-    res.status(201).json({ message: "Post created successfully", post });
+
+    res.status(201).json({
+      message: "Post created successfully",
+      post: formatPost({ ...created, comments: [] }),
+    });
   } catch (error) {
     next(error);
   }
 };
 
-exports.updatePost = async (req, res, next) => {
+export const updatePost = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id)) {
-      return res.status(404).json({ message: "Post not found" });
+    const id = parsePostId(req.params.id);
+    if (!id) {
+      throw new AppError("Post not found", 404);
     }
 
-    const allowedFields = ["title", "body", "tags", "reactions", "views"];
+    const existing = await db.orm.public.Post.where({ id }).first();
+    if (!existing) {
+      throw new AppError("Post not found", 404);
+    }
+
     const updates = {};
-    for (const field of allowedFields) {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
-      }
+    if (req.body.title !== undefined) updates.title = req.body.title;
+    if (req.body.body !== undefined) updates.body = req.body.body;
+    if (req.body.tags !== undefined) updates.tags = req.body.tags;
+    if (req.body.views !== undefined) updates.views = req.body.views;
+    if (req.body.reactions !== undefined) {
+      updates.likes = req.body.reactions.likes;
+      updates.dislikes = req.body.reactions.dislikes;
     }
 
-    const post = await Posts.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true,
+    await db.orm.public.Post.where({ id }).update(updates);
+
+    const updatedPost = await db.orm.public.Post.where({ id })
+      .include("comments")
+      .first();
+
+    res.status(200).json({
+      message: "Post updated successfully",
+      post: formatPost(updatedPost),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deletePost = async (req, res, next) => {
+  try {
+    const id = parsePostId(req.params.id);
+    if (!id) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const existing = await db.orm.public.Post.where({ id }).first();
+    if (!existing) {
+      throw new AppError("Post not found", 404);
+    }
+
+    await db.orm.public.Post.where({ id }).delete();
+
+    res.status(200).json({
+      message: "Post deleted successfully",
+      post: formatPost(existing),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addComment = async (req, res, next) => {
+  try {
+    const postId = parsePostId(req.params.id);
+    if (!postId) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const existingPost = await db.orm.public.Post.where({ id: postId }).first();
+    if (!existingPost) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const { body, user } = req.body;
+    const validUserId = await resolveExistingUserId(user?.id);
+
+    const comment = await db.orm.public.Comment.create({
+      body,
+      postId,
+      userId: validUserId,
+      authorName: user?.name || user?.fullName || "Guest User",
+      authorUsername: user?.username || "guest",
     });
 
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-
-    res.status(200).json({ message: "Post updated successfully", post });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.deletePost = async (req, res, next) => {
-  try {
-    if (!isValidId(req.params.id)) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-    const post = await Posts.findByIdAndDelete(req.params.id);
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-    res.status(200).json({ message: "Post deleted successfully", post });
-  } catch (error) {
-    next(error);
-  }
-};
-
-exports.addComment = async (req, res, next) => {
-  try {
-    if (!isValidId(req.params.id)) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-    const { body, user } = req.body;
-    if (!body || !String(body).trim()) {
-      return res.status(400).json({ message: "Comment body is required" });
-    }
-
-    const post = await Posts.findById(req.params.id);
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-
-    const newComment = {
-      body: String(body).trim(),
-      user: {
-        id: user?.id ? String(user.id) : "1",
-        username: user?.username || "guest",
-        fullName: user?.name || user?.fullName || "Guest User",
-      },
-      createdAt: new Date(),
-    };
-
-    post.comments.unshift(newComment);
-    await post.save();
+    const updatedPost = await db.orm.public.Post.where({ id: postId })
+      .include("comments")
+      .first();
 
     res.status(201).json({
       message: "Comment added successfully",
-      comment: post.comments[0],
-      post,
+      comment: formatComment(comment),
+      post: formatPost(updatedPost),
     });
   } catch (error) {
     next(error);

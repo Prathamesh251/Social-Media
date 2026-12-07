@@ -1,23 +1,26 @@
-const express = require("express");
-const postController = require("../Controller/postController");
-const validate = require("../middleware/validate");
-const {
+import express from "express";
+import {
+  getPosts,
+  getPost,
+  createPost,
+  updatePost,
+  deletePost,
+  addComment,
+} from "../Controller/postController.js";
+import validate from "../middleware/validate.js";
+import {
   createPostSchema,
   updatePostSchema,
   addCommentSchema,
-} = require("../validators/postValidator");
+} from "../validators/postValidator.js";
 
 const postRouter = express.Router();
 
-postRouter.get("/", postController.getPosts);
-postRouter.get("/:id", postController.getPost);
-postRouter.post("/", validate(createPostSchema), postController.createPost);
-postRouter.patch("/:id", validate(updatePostSchema), postController.updatePost);
-postRouter.delete("/:id", postController.deletePost);
-postRouter.post(
-  "/:id/comments",
-  validate(addCommentSchema),
-  postController.addComment
-);
+postRouter.get("/", getPosts);
+postRouter.get("/:id", getPost);
+postRouter.post("/", validate(createPostSchema), createPost);
+postRouter.patch("/:id", validate(updatePostSchema), updatePost);
+postRouter.delete("/:id", deletePost);
+postRouter.post("/:id/comments", validate(addCommentSchema), addComment);
 
-module.exports = postRouter;
+export default postRouter;

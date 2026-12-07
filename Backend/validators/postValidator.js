@@ -1,11 +1,11 @@
-const { z } = require("zod");
+import { z } from "zod";
 
 const reactionsSchema = z.object({
   likes: z.number().int().min(0).default(0),
   dislikes: z.number().int().min(0).default(0),
 });
 
-const createPostSchema = z.object({
+export const createPostSchema = z.object({
   title: z
     .string({ required_error: "Title is required" })
     .trim()
@@ -22,7 +22,7 @@ const createPostSchema = z.object({
   views: z.number().int().min(0).optional(),
 });
 
-const updatePostSchema = z
+export const updatePostSchema = z
   .object({
     title: z
       .string()
@@ -44,7 +44,7 @@ const updatePostSchema = z
     message: "At least one field must be provided for update",
   });
 
-const addCommentSchema = z.object({
+export const addCommentSchema = z.object({
   body: z
     .string({ required_error: "Comment body is required" })
     .trim()
@@ -59,9 +59,3 @@ const addCommentSchema = z.object({
     })
     .optional(),
 });
-
-module.exports = {
-  createPostSchema,
-  updatePostSchema,
-  addCommentSchema,
-};
