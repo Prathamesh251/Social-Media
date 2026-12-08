@@ -38,9 +38,10 @@ const PostDetails = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const hasStorePost = Boolean(storePost);
+  const isAuthenticated = Boolean(currentUser?.isAuthenticated);
 
   useEffect(() => {
-    if (hasStorePost) {
+    if (hasStorePost && isAuthenticated) {
       dispatch(postActions.incrementViews(postId));
       dispatch(
         syncPostStats({
@@ -50,7 +51,7 @@ const PostDetails = () => {
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, postId, hasStorePost]);
+  }, [dispatch, postId, hasStorePost, isAuthenticated]);
 
   if (!post) {
     return (
@@ -131,7 +132,21 @@ const PostDetails = () => {
     }
   };
 
+  const requireLoginPrompt = () => {
+    dispatch(uiActions.openAuthModal("login"));
+    dispatch(
+      uiActions.addToast({
+        message: "Please sign in to like, save, or comment on posts.",
+        type: "danger",
+      })
+    );
+  };
+
   const handleToggleLike = () => {
+    if (!isAuthenticated) {
+      requireLoginPrompt();
+      return;
+    }
     const nextLikes = post.likedByMe
       ? Math.max(0, (post.reactions?.likes ?? 0) - 1)
       : (post.reactions?.likes ?? 0) + 1;
@@ -150,6 +165,10 @@ const PostDetails = () => {
   };
 
   const handleToggleDislike = () => {
+    if (!isAuthenticated) {
+      requireLoginPrompt();
+      return;
+    }
     const nextDislikes = post.dislikedByMe
       ? Math.max(0, (post.reactions?.dislikes ?? 0) - 1)
       : (post.reactions?.dislikes ?? 0) + 1;
@@ -165,6 +184,14 @@ const PostDetails = () => {
         updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
       })
     );
+  };
+
+  const handleToggleBookmark = () => {
+    if (!isAuthenticated) {
+      requireLoginPrompt();
+      return;
+    }
+    dispatch(postActions.toggleBookmark(post.id));
   };
 
   const isOwnPost =
@@ -286,7 +313,7 @@ const PostDetails = () => {
             <button
               type="button"
               className={`action-btn ${post.bookmarked ? "bookmarked" : ""}`}
-              onClick={() => dispatch(postActions.toggleBookmark(post.id))}
+              onClick={handleToggleBookmark}
             >
               <FiBookmark size={16} />
               <span>{post.bookmarked ? "Saved" : "Save"}</span>
@@ -305,29 +332,47 @@ const PostDetails = () => {
           Comments ({comments.length})
         </h2>
 
-        <form onSubmit={handleAddComment} className="mb-4">
-          <label htmlFor="new-comment" className="visually-hidden">
-            Write a comment
-          </label>
-          <div className="d-flex gap-2">
-            <input
-              id="new-comment"
-              type="text"
-              className="form-control"
-              placeholder="Write a thoughtful comment..."
-              required
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-            />
+        {isAuthenticated ? (
+          <form onSubmit={handleAddComment} className="mb-4">
+            <label htmlFor="new-comment" className="visually-hidden">
+              Write a comment
+            </label>
+            <div className="d-flex gap-2">
+              <input
+                id="new-comment"
+                type="text"
+                className="form-control"
+                placeholder="Write a thoughtful comment..."
+                required
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+              />
+              <button
+                type="submit"
+                className="btn btn-accent d-inline-flex align-items-center gap-1 px-3"
+              >
+                <FiSend size={15} />
+                <span className="d-none d-sm-inline">Post</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div
+            className="p-3 rounded-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2"
+            style={{ backgroundColor: "var(--app-surface-muted)" }}
+          >
+            <span className="small text-secondary">
+              Sign in to like, save, or join the discussion.
+            </span>
             <button
-              type="submit"
-              className="btn btn-accent d-inline-flex align-items-center gap-1 px-3"
+              type="button"
+              className="btn btn-accent btn-sm rounded-pill px-3"
+              onClick={() => dispatch(uiActions.openAuthModal("login"))}
             >
-              <FiSend size={15} />
-              <span className="d-none d-sm-inline">Post</span>
+              Log in
             </button>
           </div>
-        </form>
+        )}
 
         {comments.length === 0 ? (
           <p className="text-secondary small mb-0">

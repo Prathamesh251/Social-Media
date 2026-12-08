@@ -99,7 +99,23 @@ const Post = ({ post }) => {
   const dislikesCount = post.reactions?.dislikes ?? 0;
   const commentsCount = post.comments?.length ?? 0;
 
+  const isAuthenticated = Boolean(currentUser?.isAuthenticated);
+
+  const requireLoginPrompt = () => {
+    dispatch(uiActions.openAuthModal("login"));
+    dispatch(
+      uiActions.addToast({
+        message: "Please sign in to like, save, or comment on posts.",
+        type: "danger",
+      })
+    );
+  };
+
   const handleToggleLike = () => {
+    if (!isAuthenticated) {
+      requireLoginPrompt();
+      return;
+    }
     const nextLikes = post.likedByMe
       ? Math.max(0, likesCount - 1)
       : likesCount + 1;
@@ -118,6 +134,10 @@ const Post = ({ post }) => {
   };
 
   const handleToggleDislike = () => {
+    if (!isAuthenticated) {
+      requireLoginPrompt();
+      return;
+    }
     const nextDislikes = post.dislikedByMe
       ? Math.max(0, dislikesCount - 1)
       : dislikesCount + 1;
@@ -131,6 +151,22 @@ const Post = ({ post }) => {
       syncPostStats({
         id: post.id,
         updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
+      })
+    );
+  };
+
+  const handleToggleBookmark = () => {
+    if (!isAuthenticated) {
+      requireLoginPrompt();
+      return;
+    }
+    dispatch(postActions.toggleBookmark(post.id));
+    dispatch(
+      uiActions.addToast({
+        message: post.bookmarked
+          ? "Removed from saved."
+          : "Saved to collection.",
+        type: "success",
       })
     );
   };
@@ -267,17 +303,7 @@ const Post = ({ post }) => {
             <button
               type="button"
               className={`action-btn ${post.bookmarked ? "bookmarked" : ""}`}
-              onClick={() => {
-                dispatch(postActions.toggleBookmark(post.id));
-                dispatch(
-                  uiActions.addToast({
-                    message: post.bookmarked
-                      ? "Removed from saved."
-                      : "Saved to collection.",
-                    type: "success",
-                  })
-                );
-              }}
+              onClick={handleToggleBookmark}
               aria-pressed={Boolean(post.bookmarked)}
               aria-label={post.bookmarked ? "Remove bookmark" : "Bookmark post"}
               title={post.bookmarked ? "Saved" : "Save post"}

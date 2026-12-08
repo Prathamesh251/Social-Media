@@ -23,7 +23,12 @@ postRouter.get("/", getPosts);
 postRouter.get("/:id", getPost);
 postRouter.post("/", requireAuth, validate(createPostSchema), createPost);
 postRouter.patch("/:id", requireAuth, validate(updatePostSchema), updatePost);
-postRouter.patch("/:id/stats", validate(updatePostStatsSchema), updatePostStats);
+postRouter.patch(
+  "/:id/stats",
+  requireAuth,
+  validate(updatePostStatsSchema),
+  updatePostStats
+);
 postRouter.delete("/:id", requireAuth, deletePost);
 postRouter.post(
   "/:id/comments",
