@@ -4,13 +4,16 @@ import {
   getPost,
   createPost,
   updatePost,
+  updatePostStats,
   deletePost,
   addComment,
 } from "../Controller/postController.js";
+import { requireAuth } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validate.js";
 import {
   createPostSchema,
   updatePostSchema,
+  updatePostStatsSchema,
   addCommentSchema,
 } from "../validators/postValidator.js";
 
@@ -18,9 +21,15 @@ const postRouter = express.Router();
 
 postRouter.get("/", getPosts);
 postRouter.get("/:id", getPost);
-postRouter.post("/", validate(createPostSchema), createPost);
-postRouter.patch("/:id", validate(updatePostSchema), updatePost);
-postRouter.delete("/:id", deletePost);
-postRouter.post("/:id/comments", validate(addCommentSchema), addComment);
+postRouter.post("/", requireAuth, validate(createPostSchema), createPost);
+postRouter.patch("/:id", requireAuth, validate(updatePostSchema), updatePost);
+postRouter.patch("/:id/stats", validate(updatePostStatsSchema), updatePostStats);
+postRouter.delete("/:id", requireAuth, deletePost);
+postRouter.post(
+  "/:id/comments",
+  requireAuth,
+  validate(addCommentSchema),
+  addComment
+);
 
 export default postRouter;

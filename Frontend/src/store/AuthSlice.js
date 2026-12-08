@@ -1,81 +1,162 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { AUTH_API_URL } from "../config/env";
 
-const STORAGE_KEY = "pulse_user";
+export const fetchCurrentUser = createAsyncThunk(
+  "auth/fetchCurrentUser",
+  async (_, { rejectWithValue }) => {
+    try {
+      let response = await fetch(`${AUTH_API_URL}/me`, {
+        credentials: "include",
+      });
 
-const loadSavedUser = () => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+      if (response.status === 401) {
+        const refreshRes = await fetch(`${AUTH_API_URL}/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (refreshRes.ok) {
+          response = await fetch(`${AUTH_API_URL}/me`, {
+            credentials: "include",
+          });
+        }
+      }
+
+      if (!response.ok) {
+        return rejectWithValue(null);
+      }
+
+      const data = await response.json();
+      return { ...data.user, isAuthenticated: true };
+    } catch {
+      return rejectWithValue(null);
+    }
   }
-};
+);
 
-const savedUser = loadSavedUser();
+export const registerUser = createAsyncThunk(
+  "auth/registerUser",
+  async ({ name, username, email, password, bio }, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${AUTH_API_URL}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name, username, email, password, bio }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return rejectWithValue(data.message || "Registration failed");
+      }
+
+      return { ...data.user, isAuthenticated: true };
+    } catch {
+      return rejectWithValue("Network error while registering");
+    }
+  }
+);
+
+export const loginUser = createAsyncThunk(
+  "auth/loginUser",
+  async ({ email, password }, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${AUTH_API_URL}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return rejectWithValue(data.message || "Invalid email or password");
+      }
+
+      return { ...data.user, isAuthenticated: true };
+    } catch {
+      return rejectWithValue("Network error while signing in");
+    }
+  }
+);
+
+export const logoutUser = createAsyncThunk("auth/logoutUser", async () => {
+  await fetch(`${AUTH_API_URL}/logout`, {
+    method: "POST",
+    credentials: "include",
+  }).catch(() => {});
+  return null;
+});
 
 const authSlice = createSlice({
   name: "auth",
   initialState: {
-    user: savedUser || {
-      id: 1,
-      name: "Alex Rivera",
-      username: "alexrivera",
-      email: "alex@pulse.social",
-      bio: "Frontend builder, coffee enthusiast, sharing thoughts on React & web design.",
-      isAuthenticated: false,
-    },
+    user: null,
+    isAuthenticated: false,
+    checkingSession: true,
+    loading: false,
+    error: null,
   },
   reducers: {
-    login: (state, action) => {
-      const { email, name, username } = action.payload;
-      const derivedName =
-        name?.trim() ||
-        (email ? email.split("@")[0].replace(/[._-]/g, " ") : "Alex Rivera");
-      const derivedUsername =
-        username?.trim() ||
-        derivedName.toLowerCase().replace(/\s+/g, "") ||
-        "alexrivera";
-
-      state.user = {
-        id: state.user?.id || 1,
-        name: derivedName.replace(/\b\w/g, (c) => c.toUpperCase()),
-        username: derivedUsername,
-        email: email || "alex@pulse.social",
-        bio:
-          state.user?.bio ||
-          "Sharing ideas, stories, and discussions on Pulse.",
-        isAuthenticated: true,
-      };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.user));
-      } catch {
-        // ignore storage errors
-      }
-    },
-    logout: (state) => {
-      state.user = {
-        ...state.user,
-        isAuthenticated: false,
-      };
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // ignore storage errors
-      }
+    clearError: (state) => {
+      state.error = null;
     },
     updateProfile: (state, action) => {
-      state.user = {
-        ...state.user,
-        ...action.payload,
-      };
-      if (state.user.isAuthenticated) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.user));
-        } catch {
-          // ignore storage errors
-        }
+      if (state.user) {
+        state.user = {
+          ...state.user,
+          ...action.payload,
+        };
       }
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchCurrentUser.pending, (state) => {
+        state.checkingSession = true;
+      })
+      .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+        state.checkingSession = false;
+        state.user = action.payload;
+        state.isAuthenticated = true;
+      })
+      .addCase(fetchCurrentUser.rejected, (state) => {
+        state.checkingSession = false;
+        state.user = null;
+        state.isAuthenticated = false;
+      })
+      .addCase(registerUser.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(registerUser.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload;
+        state.isAuthenticated = true;
+        state.error = null;
+      })
+      .addCase(registerUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "Registration failed";
+      })
+      .addCase(loginUser.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(loginUser.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload;
+        state.isAuthenticated = true;
+        state.error = null;
+      })
+      .addCase(loginUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "Sign in failed";
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.user = null;
+        state.isAuthenticated = false;
+        state.error = null;
+      });
   },
 });
 

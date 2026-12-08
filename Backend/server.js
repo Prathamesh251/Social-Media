@@ -1,5 +1,7 @@
 import express from "express";
+import cookieParser from "cookie-parser";
 import env from "./config/env.js";
+import authRouter from "./router/authRouter.js";
 import healthRouter from "./router/healthRouter.js";
 import postRouter from "./router/postRouter.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
@@ -7,7 +9,10 @@ import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 const app = express();
 
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", env.corsOrigin);
+  const origin =
+    env.corsOrigin === "*" ? req.headers.origin || "*" : env.corsOrigin;
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader(
     "Access-Control-Allow-Methods",
     "GET, POST, PATCH, PUT, DELETE, OPTIONS"
@@ -20,7 +25,9 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+app.use(cookieParser());
 
+app.use("/api/auth", authRouter);
 app.use("/api/health", healthRouter);
 app.use("/api/posts", postRouter);
 

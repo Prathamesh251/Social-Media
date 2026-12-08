@@ -1,15 +1,28 @@
 // use prisma-8
 
 model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String             @unique
-  name      String
-  bio       String?
-  posts     Post[]
-  comments  Comment[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id           Int                @id @default(autoincrement())
+  email        String             @unique
+  username     String             @unique
+  name         String
+  passwordHash String
+  bio          String?
+  posts        Post[]
+  comments     Comment[]
+  sessions     Session[]
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+model Session {
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now()) @onCreate(now())
 }
 
 model Post {

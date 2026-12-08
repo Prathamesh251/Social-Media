@@ -167,6 +167,24 @@ const PostDetails = () => {
     );
   };
 
+  const isOwnPost =
+    currentUser?.isAuthenticated &&
+    String(post.userId) === String(currentUser.id);
+  const authorName = isOwnPost
+    ? currentUser.name
+    : post.author?.name || `Creator #${post.userId || 1}`;
+  const authorHandle = isOwnPost
+    ? `@${currentUser.username}`
+    : post.author?.username
+      ? `@${post.author.username}`
+      : `@user${post.userId || 1}`;
+  const authorInitials = authorName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   const comments = post.comments || [];
   const tags = (post.tags || []).filter(Boolean);
 
@@ -184,33 +202,33 @@ const PostDetails = () => {
       <article className="surface-card p-4 mb-4">
         <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
           <div className="d-flex align-items-center gap-2">
-            <span className="avatar-circle">
-              U{post.userId || 1}
-            </span>
+            <span className="avatar-circle">{authorInitials}</span>
             <div>
-              <div className="fw-semibold">Creator #{post.userId || 1}</div>
-              <div className="text-secondary small">@user{post.userId || 1}</div>
+              <div className="fw-semibold">{authorName}</div>
+              <div className="text-secondary small">{authorHandle}</div>
             </div>
           </div>
 
-          <div className="d-flex align-items-center gap-1">
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1"
-              onClick={() => navigate(`/edit-post/${post.id}`)}
-            >
-              <FiEdit2 size={14} />
-              <span>Edit</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1"
-              onClick={() => setConfirmOpen(true)}
-            >
-              <FiTrash2 size={14} />
-              <span>Delete</span>
-            </button>
-          </div>
+          {isOwnPost && (
+            <div className="d-flex align-items-center gap-1">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                onClick={() => navigate(`/edit-post/${post.id}`)}
+              >
+                <FiEdit2 size={14} />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                onClick={() => setConfirmOpen(true)}
+              >
+                <FiTrash2 size={14} />
+                <span>Delete</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <h1 className="h3 fw-bold mb-3">{post.title}</h1>

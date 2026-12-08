@@ -41,10 +41,12 @@ const Post = ({ post }) => {
     String(post.userId) === String(currentUser.id);
   const authorName = isOwnPost
     ? currentUser.name
-    : `Creator #${post.userId || 1}`;
+    : post.author?.name || `Creator #${post.userId || 1}`;
   const authorHandle = isOwnPost
     ? `@${currentUser.username}`
-    : `@creator_${post.userId || 1}`;
+    : post.author?.username
+      ? `@${post.author.username}`
+      : `@creator_${post.userId || 1}`;
   const initials = authorName
     .split(" ")
     .map((w) => w[0])
@@ -162,26 +164,28 @@ const Post = ({ post }) => {
             </div>
           </div>
 
-          <div className="d-flex align-items-center gap-1">
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary border-0 rounded-circle p-2"
-              title="Edit post"
-              aria-label="Edit post"
-              onClick={() => navigate(`/edit-post/${post.id}`)}
-            >
-              <FiEdit2 size={14} />
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-danger border-0 rounded-circle p-2"
-              title="Delete post"
-              aria-label="Delete post"
-              onClick={() => setConfirmOpen(true)}
-            >
-              <FiTrash2 size={14} />
-            </button>
-          </div>
+          {isOwnPost && (
+            <div className="d-flex align-items-center gap-1">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary border-0 rounded-circle p-2"
+                title="Edit post"
+                aria-label="Edit post"
+                onClick={() => navigate(`/edit-post/${post.id}`)}
+              >
+                <FiEdit2 size={14} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-danger border-0 rounded-circle p-2"
+                title="Delete post"
+                aria-label="Delete post"
+                onClick={() => setConfirmOpen(true)}
+              >
+                <FiTrash2 size={14} />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Post Title & Body */}

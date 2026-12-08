@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { authActions } from "../store/AuthSlice";
+import { authActions, loginUser, registerUser } from "../store/AuthSlice";
 import { uiActions } from "../store/uiSlice";
 
 const AuthModal = () => {
   const dispatch = useDispatch();
   const { open, mode } = useSelector((state) => state.ui.authModal);
+  const { loading, error } = useSelector((state) => state.auth);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -61,34 +62,40 @@ const AuthModal = () => {
     if (dialogRef.current) {
       dialogRef.current.returnValue = "";
     }
+    dispatch(authActions.clearError());
     dispatch(uiActions.closeAuthModal());
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!e.currentTarget.checkValidity()) {
       e.currentTarget.reportValidity();
       return;
     }
 
-    dispatch(
-      authActions.login({
-        email,
-        name: mode === "signup" ? name : undefined,
-        username: mode === "signup" ? username : undefined,
-      })
-    );
-    dispatch(
-      uiActions.addToast({
-        message:
-          mode === "signup"
-            ? "Account created! Welcome to Pulse."
-            : "Signed in successfully.",
-        type: "success",
-      })
-    );
-    setPassword("");
-    dispatch(uiActions.closeAuthModal());
+    try {
+      if (mode === "signup") {
+        await dispatch(
+          registerUser({ name, username, email, password })
+        ).unwrap();
+      } else {
+        await dispatch(loginUser({ email, password })).unwrap();
+      }
+
+      dispatch(
+        uiActions.addToast({
+          message:
+            mode === "signup"
+              ? "Account created! Welcome to Pulse."
+              : "Signed in successfully.",
+          type: "success",
+        })
+      );
+      setPassword("");
+      dispatch(uiActions.closeAuthModal());
+    } catch {
+      // Error is displayed inline from auth state
+    }
   };
 
   return (
@@ -113,6 +120,11 @@ const AuthModal = () => {
         </div>
 
         <form onSubmit={handleSubmit} noValidate={false}>
+          {error && (
+            <div className="alert alert-danger py-2 px-3 small mb-3" role="alert">
+              {error}
+            </div>
+          )}
           {mode === "signup" && (
             <>
               <div className="mb-3">
@@ -146,13 +158,13 @@ const AuthModal = () => {
                   className="form-control"
                   placeholder="alexrivera"
                   required
-                  pattern="[a-zA-Z0-9_]{3,20}"
+                  pattern="[a-zA-Z0-9_.-]{3,30}"
                   autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
                 <div className="field-error-msg">
-                  3–20 letters, numbers, or underscores.
+                  3–30 letters, numbers, dots, underscores, or hyphens.
                 </div>
               </div>
             </>
@@ -186,9 +198,9 @@ const AuthModal = () => {
               id="auth-password"
               type="password"
               className="form-control"
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               required
-              minLength={6}
+              minLength={8}
               autoComplete={
                 mode === "signup" ? "new-password" : "current-password"
               }
@@ -196,12 +208,22 @@ const AuthModal = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
             <div className="field-error-msg">
-              Password must be at least 6 characters.
+              Password must be at least 8 characters.
             </div>
           </div>
 
-          <button type="submit" className="btn btn-accent w-100 py-2 fw-semibold">
-            {mode === "signup" ? "Sign Up" : "Log In"}
+          <button
+            type="submit"
+            className="btn btn-accent w-100 py-2 fw-semibold"
+            disabled={loading}
+          >
+            {loading
+              ? mode === "signup"
+                ? "Creating account..."
+                : "Signing in..."
+              : mode === "signup"
+                ? "Sign Up"
+                : "Log In"}
           </button>
         </form>
 

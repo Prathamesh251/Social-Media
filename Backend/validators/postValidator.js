@@ -44,6 +44,15 @@ export const updatePostSchema = z
     message: "At least one field must be provided for update",
   });
 
+export const updatePostStatsSchema = z
+  .object({
+    reactions: reactionsSchema.optional(),
+    views: z.number().int().min(0).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one stat field must be provided",
+  });
+
 export const addCommentSchema = z.object({
   body: z
     .string({ required_error: "Comment body is required" })

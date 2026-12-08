@@ -26,7 +26,7 @@ const normalizePost = (post, existing = {}) => ({
 });
 
 export const fetchPosts = createAsyncThunk("posts/fetchPosts", async () => {
-  const response = await fetch(API_BASE);
+  const response = await fetch(API_BASE, { credentials: "include" });
   if (!response.ok) {
     throw new Error("Failed to fetch posts");
   }
@@ -43,6 +43,7 @@ export const createPost = createAsyncThunk(
       headers: {
         "Content-Type": "application/json",
       },
+      credentials: "include",
       body: JSON.stringify(postData),
     });
 
@@ -62,6 +63,7 @@ export const updatePost = createAsyncThunk(
     const response = await fetch(`${API_BASE}/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify(updates),
     });
 
@@ -80,6 +82,7 @@ export const deletePost = createAsyncThunk(
   async (postId) => {
     const response = await fetch(`${API_BASE}/${postId}`, {
       method: "DELETE",
+      credentials: "include",
     });
 
     if (!response.ok) {
@@ -97,6 +100,7 @@ export const addComment = createAsyncThunk(
     const response = await fetch(`${API_BASE}/${postId}/comments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ body, user }),
     });
 
@@ -116,9 +120,10 @@ export const addComment = createAsyncThunk(
 export const syncPostStats = createAsyncThunk(
   "posts/syncPostStats",
   async ({ id, updates }) => {
-    const response = await fetch(`${API_BASE}/${id}`, {
+    const response = await fetch(`${API_BASE}/${id}/stats`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify(updates),
     });
     if (!response.ok) {

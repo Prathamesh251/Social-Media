@@ -8,6 +8,7 @@ import Footer from "../components/Footer";
 import AuthModal from "../components/AuthModal";
 import ToastContainer from "../components/ToastContainer";
 import { postActions } from "../store/PostSlice";
+import { fetchCurrentUser } from "../store/AuthSlice";
 import "./App.css";
 
 function App() {
@@ -15,6 +16,10 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const theme = useSelector((state) => state.ui.theme);
   const feedFilter = useSelector((state) => state.posts.feedFilter);
+
+  useEffect(() => {
+    dispatch(fetchCurrentUser());
+  }, [dispatch]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", theme);

@@ -11,7 +11,7 @@ import {
 } from "react-icons/fi";
 import { postActions } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
-import { authActions } from "../store/AuthSlice";
+import { logoutUser } from "../store/AuthSlice";
 
 const Header = ({ onToggleSidebar }) => {
   const dispatch = useDispatch();
@@ -120,8 +120,8 @@ const Header = ({ onToggleSidebar }) => {
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm rounded-circle p-2 d-inline-flex align-items-center"
-                onClick={() => {
-                  dispatch(authActions.logout());
+                onClick={async () => {
+                  await dispatch(logoutUser());
                   dispatch(
                     uiActions.addToast({
                       message: "Signed out.",
