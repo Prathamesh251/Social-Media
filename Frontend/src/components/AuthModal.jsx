@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { authActions, loginUser, registerUser } from "../store/AuthSlice";
+import { fetchPosts } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 
 const AuthModal = () => {
@@ -82,6 +83,7 @@ const AuthModal = () => {
         await dispatch(loginUser({ email, password })).unwrap();
       }
 
+      dispatch(fetchPosts());
       dispatch(
         uiActions.addToast({
           message:

@@ -13,7 +13,12 @@ import {
   FiHash,
   FiCheck,
 } from "react-icons/fi";
-import { deletePost, postActions, syncPostStats } from "../store/PostSlice";
+import {
+  deletePost,
+  postActions,
+  reactToPost,
+  toggleBookmarkPost,
+} from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import ConfirmDialog from "./ConfirmDialog";
 
@@ -111,64 +116,63 @@ const Post = ({ post }) => {
     );
   };
 
-  const handleToggleLike = () => {
+  const handleToggleLike = async () => {
     if (!isAuthenticated) {
       requireLoginPrompt();
       return;
     }
-    const nextLikes = post.likedByMe
-      ? Math.max(0, likesCount - 1)
-      : likesCount + 1;
-    const nextDislikes =
-      !post.likedByMe && post.dislikedByMe
-        ? Math.max(0, dislikesCount - 1)
-        : dislikesCount;
-
-    dispatch(postActions.toggleLike(post.id));
-    dispatch(
-      syncPostStats({
-        id: post.id,
-        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
-      })
-    );
+    try {
+      await dispatch(reactToPost({ id: post.id, type: "LIKE" })).unwrap();
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not update reaction.",
+          type: "danger",
+        })
+      );
+    }
   };
 
-  const handleToggleDislike = () => {
+  const handleToggleDislike = async () => {
     if (!isAuthenticated) {
       requireLoginPrompt();
       return;
     }
-    const nextDislikes = post.dislikedByMe
-      ? Math.max(0, dislikesCount - 1)
-      : dislikesCount + 1;
-    const nextLikes =
-      !post.dislikedByMe && post.likedByMe
-        ? Math.max(0, likesCount - 1)
-        : likesCount;
-
-    dispatch(postActions.toggleDislike(post.id));
-    dispatch(
-      syncPostStats({
-        id: post.id,
-        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
-      })
-    );
+    try {
+      await dispatch(reactToPost({ id: post.id, type: "DISLIKE" })).unwrap();
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not update reaction.",
+          type: "danger",
+        })
+      );
+    }
   };
 
-  const handleToggleBookmark = () => {
+  const handleToggleBookmark = async () => {
     if (!isAuthenticated) {
       requireLoginPrompt();
       return;
     }
-    dispatch(postActions.toggleBookmark(post.id));
-    dispatch(
-      uiActions.addToast({
-        message: post.bookmarked
-          ? "Removed from saved."
-          : "Saved to collection.",
-        type: "success",
-      })
-    );
+    try {
+      const result = await dispatch(toggleBookmarkPost(post.id)).unwrap();
+      dispatch(
+        uiActions.addToast({
+          message: result.bookmarked
+            ? "Saved to collection."
+            : "Removed from saved.",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not update bookmark.",
+          type: "danger",
+        })
+      );
+    }
   };
 
   return (
@@ -180,7 +184,17 @@ const Post = ({ post }) => {
             <span className="avatar-circle">{initials}</span>
             <div>
               <div className="d-flex align-items-center gap-1 flex-wrap">
-                <span className="fw-bold">{authorName}</span>
+                {post.author?.username ? (
+                  <Link
+                    to={`/profile/${post.author.username}`}
+                    className="fw-bold text-decoration-none"
+                    style={{ color: "inherit" }}
+                  >
+                    {authorName}
+                  </Link>
+                ) : (
+                  <span className="fw-bold">{authorName}</span>
+                )}
                 <span
                   className="d-inline-flex align-items-center justify-content-center rounded-circle"
                   style={{

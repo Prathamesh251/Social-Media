@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { POSTS_API_URL } from "../config/env";
+import { logoutUser } from "./AuthSlice";
 
 const API_BASE = POSTS_API_URL;
 
@@ -20,20 +21,34 @@ const normalizePost = (post, existing = {}) => ({
   comments: Array.isArray(post.comments)
     ? post.comments.map(normalizeComment)
     : [],
-  likedByMe: existing.likedByMe ?? false,
-  dislikedByMe: existing.dislikedByMe ?? false,
-  bookmarked: existing.bookmarked ?? false,
+  likedByMe: post.likedByMe ?? existing.likedByMe ?? false,
+  dislikedByMe: post.dislikedByMe ?? existing.dislikedByMe ?? false,
+  bookmarked: post.bookmarked ?? existing.bookmarked ?? false,
 });
 
-export const fetchPosts = createAsyncThunk("posts/fetchPosts", async () => {
-  const response = await fetch(API_BASE, { credentials: "include" });
-  if (!response.ok) {
-    throw new Error("Failed to fetch posts");
+export const fetchPosts = createAsyncThunk(
+  "posts/fetchPosts",
+  async ({ cursor = null, limit = 10 } = {}) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (cursor) {
+      params.set("cursor", String(cursor));
+    }
+    const response = await fetch(`${API_BASE}?${params.toString()}`, {
+      credentials: "include",
+    });
+    if (!response.ok) {
+      throw new Error("Failed to fetch posts");
+    }
+    const data = await response.json();
+    const postsArray = Array.isArray(data) ? data : data.posts || [];
+    return {
+      posts: postsArray.map((post) => normalizePost(post)),
+      nextCursor: data.nextCursor ?? null,
+      hasMore: Boolean(data.hasMore),
+      isLoadMore: Boolean(cursor),
+    };
   }
-  const data = await response.json();
-  const postsArray = Array.isArray(data) ? data : data.posts || [];
-  return postsArray.map((post) => normalizePost(post));
-});
+);
 
 export const createPost = createAsyncThunk(
   "posts/createPost",
@@ -117,6 +132,39 @@ export const addComment = createAsyncThunk(
   }
 );
 
+export const reactToPost = createAsyncThunk(
+  "posts/reactToPost",
+  async ({ id, type }) => {
+    const response = await fetch(`${API_BASE}/${id}/react`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ type }),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to react to post");
+    }
+    const data = await response.json();
+    return normalizePost(data.post || data);
+  }
+);
+
+export const toggleBookmarkPost = createAsyncThunk(
+  "posts/toggleBookmarkPost",
+  async (postId) => {
+    const response = await fetch(`${API_BASE}/${postId}/bookmark`, {
+      method: "POST",
+      credentials: "include",
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to toggle bookmark");
+    }
+    return await response.json();
+  }
+);
+
 export const syncPostStats = createAsyncThunk(
   "posts/syncPostStats",
   async ({ id, updates }) => {
@@ -140,6 +188,9 @@ const postSlice = createSlice({
     posts: [],
     hasFetched: false,
     fetching: false,
+    loadingMore: false,
+    nextCursor: null,
+    hasMore: false,
     submitting: false,
     error: null,
     searchQuery: "",
@@ -149,58 +200,6 @@ const postSlice = createSlice({
   },
 
   reducers: {
-    toggleLike: (state, action) => {
-      const post = state.posts.find(
-        (p) => String(p.id) === String(action.payload)
-      );
-      if (!post) return;
-      if (!post.reactions) post.reactions = { likes: 0, dislikes: 0 };
-
-      if (post.likedByMe) {
-        post.likedByMe = false;
-        post.reactions.likes = Math.max(0, (post.reactions.likes || 0) - 1);
-      } else {
-        post.likedByMe = true;
-        post.reactions.likes = (post.reactions.likes || 0) + 1;
-        if (post.dislikedByMe) {
-          post.dislikedByMe = false;
-          post.reactions.dislikes = Math.max(
-            0,
-            (post.reactions.dislikes || 0) - 1
-          );
-        }
-      }
-    },
-    toggleDislike: (state, action) => {
-      const post = state.posts.find(
-        (p) => String(p.id) === String(action.payload)
-      );
-      if (!post) return;
-      if (!post.reactions) post.reactions = { likes: 0, dislikes: 0 };
-
-      if (post.dislikedByMe) {
-        post.dislikedByMe = false;
-        post.reactions.dislikes = Math.max(
-          0,
-          (post.reactions.dislikes || 0) - 1
-        );
-      } else {
-        post.dislikedByMe = true;
-        post.reactions.dislikes = (post.reactions.dislikes || 0) + 1;
-        if (post.likedByMe) {
-          post.likedByMe = false;
-          post.reactions.likes = Math.max(0, (post.reactions.likes || 0) - 1);
-        }
-      }
-    },
-    toggleBookmark: (state, action) => {
-      const post = state.posts.find(
-        (p) => String(p.id) === String(action.payload)
-      );
-      if (post) {
-        post.bookmarked = !post.bookmarked;
-      }
-    },
     incrementViews: (state, action) => {
       const post = state.posts.find(
         (p) => String(p.id) === String(action.payload)
@@ -229,17 +228,33 @@ const postSlice = createSlice({
 
   extraReducers: (builder) => {
     builder
-      .addCase(fetchPosts.pending, (state) => {
-        state.fetching = true;
+      .addCase(fetchPosts.pending, (state, action) => {
+        if (action.meta.arg?.cursor) {
+          state.loadingMore = true;
+        } else {
+          state.fetching = true;
+        }
         state.error = null;
       })
       .addCase(fetchPosts.fulfilled, (state, action) => {
+        const { posts, nextCursor, hasMore, isLoadMore } = action.payload;
         state.fetching = false;
+        state.loadingMore = false;
         state.hasFetched = true;
-        state.posts = action.payload;
+        state.nextCursor = nextCursor;
+        state.hasMore = hasMore;
+
+        if (isLoadMore) {
+          const existingIds = new Set(state.posts.map((p) => String(p.id)));
+          const newPosts = posts.filter((p) => !existingIds.has(String(p.id)));
+          state.posts.push(...newPosts);
+        } else {
+          state.posts = posts;
+        }
       })
       .addCase(fetchPosts.rejected, (state, action) => {
         state.fetching = false;
+        state.loadingMore = false;
         state.error = action.error.message || "Failed to fetch posts";
       })
       .addCase(createPost.pending, (state) => {
@@ -288,6 +303,30 @@ const postSlice = createSlice({
           if (!post.comments) post.comments = [];
           post.comments.unshift(comment);
         }
+      })
+      .addCase(reactToPost.fulfilled, (state, action) => {
+        const updated = action.payload;
+        const index = state.posts.findIndex(
+          (p) => String(p.id) === String(updated.id)
+        );
+        if (index !== -1) {
+          state.posts[index] = normalizePost(updated, state.posts[index]);
+        }
+      })
+      .addCase(toggleBookmarkPost.fulfilled, (state, action) => {
+        const { postId, bookmarked } = action.payload;
+        const post = state.posts.find((p) => String(p.id) === String(postId));
+        if (post) {
+          post.bookmarked = bookmarked;
+        }
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.posts = state.posts.map((p) => ({
+          ...p,
+          likedByMe: false,
+          dislikedByMe: false,
+          bookmarked: false,
+        }));
       });
   },
 });

@@ -180,12 +180,21 @@ export const logout = async (req, res, next) => {
 
 export const me = async (req, res, next) => {
   try {
-    const user = await db.orm.public.User.where({ id: req.user.id }).first();
+    const user = await db.orm.public.User.where({ id: req.user.id })
+      .include("followers")
+      .include("following")
+      .first();
     if (!user) {
       throw new AppError("User not found", 404);
     }
 
-    res.status(200).json({ user: sanitizeUser(user) });
+    res.status(200).json({
+      user: {
+        ...sanitizeUser(user),
+        followersCount: (user.followers ?? []).length,
+        followingCount: (user.following ?? []).length,
+      },
+    });
   } catch (error) {
     next(error);
   }

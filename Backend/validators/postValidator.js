@@ -53,6 +53,10 @@ export const updatePostStatsSchema = z
     message: "At least one stat field must be provided",
   });
 
+export const reactPostSchema = z.object({
+  type: z.enum(["LIKE", "DISLIKE"]),
+});
+
 export const addCommentSchema = z.object({
   body: z
     .string({ required_error: "Comment body is required" })

@@ -47,6 +47,10 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+      {
+        path: "/profile/:username",
+        element: <Profile />,
+      },
     ],
   },
 ]);

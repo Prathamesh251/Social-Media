@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { AUTH_API_URL } from "../config/env";
+import { AUTH_API_URL, USERS_API_URL } from "../config/env";
 
 export const fetchCurrentUser = createAsyncThunk(
   "auth/fetchCurrentUser",
@@ -87,6 +87,29 @@ export const logoutUser = createAsyncThunk("auth/logoutUser", async () => {
   return null;
 });
 
+export const updateUserProfile = createAsyncThunk(
+  "auth/updateUserProfile",
+  async ({ name, bio }, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${USERS_API_URL}/me`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name, bio }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return rejectWithValue(data.message || "Failed to update profile");
+      }
+
+      return { ...data.user, isAuthenticated: true };
+    } catch {
+      return rejectWithValue("Network error while updating profile");
+    }
+  }
+);
+
 const authSlice = createSlice({
   name: "auth",
   initialState: {
@@ -156,6 +179,9 @@ const authSlice = createSlice({
         state.user = null;
         state.isAuthenticated = false;
         state.error = null;
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        state.user = action.payload;
       });
   },
 });

@@ -12,6 +12,9 @@ const PostList = () => {
     posts,
     hasFetched,
     fetching,
+    loadingMore,
+    hasMore,
+    nextCursor,
     error,
     searchQuery,
     selectedTag,
@@ -186,7 +189,23 @@ const PostList = () => {
           onClearFilters={clearAllFilters}
         />
       ) : (
-        filteredPosts.map((post) => <Post key={post.id} post={post} />)
+        <>
+          {filteredPosts.map((post) => (
+            <Post key={post.id} post={post} />
+          ))}
+          {hasMore && (
+            <div className="text-center my-4">
+              <button
+                type="button"
+                className="btn btn-outline-secondary rounded-pill px-4"
+                disabled={loadingMore}
+                onClick={() => dispatch(fetchPosts({ cursor: nextCursor }))}
+              >
+                {loadingMore ? "Loading more..." : "Load More"}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

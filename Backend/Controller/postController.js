@@ -18,41 +18,96 @@ const formatComment = (comment) => ({
   },
 });
 
-const formatPost = (post) => ({
-  id: post.id,
-  title: post.title,
-  body: post.body,
-  userId: post.userId ?? null,
-  author: post.user
-    ? {
-        id: post.user.id,
-        name: post.user.name,
-        username: post.user.username,
-      }
-    : null,
-  tags: post.tags ?? [],
-  views: post.views ?? 0,
-  reactions: {
-    likes: post.likes ?? 0,
-    dislikes: post.dislikes ?? 0,
-  },
-  comments: Array.isArray(post.comments)
-    ? [...post.comments]
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .map(formatComment)
-    : [],
-  createdAt: post.createdAt,
-  updatedAt: post.updatedAt,
-});
+const formatPost = (post, currentUserId = null) => {
+  const reactionsList = Array.isArray(post.postReactions)
+    ? post.postReactions
+    : [];
+  const bookmarksList = Array.isArray(post.bookmarks) ? post.bookmarks : [];
+
+  const myReaction = currentUserId
+    ? reactionsList.find((r) => r.userId === currentUserId)
+    : null;
+  const bookmarked = currentUserId
+    ? bookmarksList.some((b) => b.userId === currentUserId)
+    : false;
+
+  return {
+    id: post.id,
+    title: post.title,
+    body: post.body,
+    userId: post.userId ?? null,
+    author: post.user
+      ? {
+          id: post.user.id,
+          name: post.user.name,
+          username: post.user.username,
+        }
+      : null,
+    tags: post.tags ?? [],
+    views: post.views ?? 0,
+    reactions: {
+      likes: post.likes ?? 0,
+      dislikes: post.dislikes ?? 0,
+    },
+    likedByMe: myReaction?.type === "LIKE",
+    dislikedByMe: myReaction?.type === "DISLIKE",
+    bookmarked,
+    comments: Array.isArray(post.comments)
+      ? [...post.comments]
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .map(formatComment)
+      : [],
+    createdAt: post.createdAt,
+    updatedAt: post.updatedAt,
+  };
+};
+
+const fetchFullPostById = (id) =>
+  db.orm.public.Post.where({ id })
+    .include("comments")
+    .include("user")
+    .include("postReactions")
+    .include("bookmarks")
+    .first();
 
 export const getPosts = async (req, res, next) => {
   try {
-    const posts = await db.orm.public.Post.include("comments")
+    const rawLimit = Number(req.query.limit);
+    const limit =
+      Number.isInteger(rawLimit) && rawLimit > 0
+        ? Math.min(rawLimit, 50)
+        : 10;
+
+    const rawCursor = req.query.cursor ? Number(req.query.cursor) : null;
+    const cursor =
+      rawCursor !== null && Number.isInteger(rawCursor) && rawCursor > 0
+        ? rawCursor
+        : null;
+
+    let query = db.orm.public.Post.include("comments")
       .include("user")
-      .orderBy((p) => p.createdAt.desc())
+      .include("postReactions")
+      .include("bookmarks");
+
+    if (cursor !== null) {
+      query = query.where((p) => p.id.lt(cursor));
+    }
+
+    const rows = await query
+      .orderBy((p) => p.id.desc())
+      .limit(limit + 1)
       .all();
 
-    res.status(200).json(posts.map(formatPost));
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    const nextCursor = hasMore ? items[items.length - 1].id : null;
+    const currentUserId = req.user?.id ?? null;
+
+    res.status(200).json({
+      posts: items.map((p) => formatPost(p, currentUserId)),
+      nextCursor,
+      hasMore,
+    });
   } catch (error) {
     next(error);
   }
@@ -65,16 +120,12 @@ export const getPost = async (req, res, next) => {
       throw new AppError("Post not found", 404);
     }
 
-    const post = await db.orm.public.Post.where({ id })
-      .include("comments")
-      .include("user")
-      .first();
-
+    const post = await fetchFullPostById(id);
     if (!post) {
       throw new AppError("Post not found", 404);
     }
 
-    res.status(200).json(formatPost(post));
+    res.status(200).json(formatPost(post, req.user?.id ?? null));
   } catch (error) {
     next(error);
   }
@@ -94,14 +145,11 @@ export const createPost = async (req, res, next) => {
       views: views ?? 0,
     });
 
-    const fullPost = await db.orm.public.Post.where({ id: created.id })
-      .include("comments")
-      .include("user")
-      .first();
+    const fullPost = await fetchFullPostById(created.id);
 
     res.status(201).json({
       message: "Post created successfully",
-      post: formatPost(fullPost),
+      post: formatPost(fullPost, req.user.id),
     });
   } catch (error) {
     next(error);
@@ -131,14 +179,11 @@ export const updatePost = async (req, res, next) => {
 
     await db.orm.public.Post.where({ id }).update(updates);
 
-    const updatedPost = await db.orm.public.Post.where({ id })
-      .include("comments")
-      .include("user")
-      .first();
+    const updatedPost = await fetchFullPostById(id);
 
     res.status(200).json({
       message: "Post updated successfully",
-      post: formatPost(updatedPost),
+      post: formatPost(updatedPost, req.user.id),
     });
   } catch (error) {
     next(error);
@@ -166,14 +211,105 @@ export const updatePostStats = async (req, res, next) => {
 
     await db.orm.public.Post.where({ id }).update(updates);
 
-    const updatedPost = await db.orm.public.Post.where({ id })
-      .include("comments")
-      .include("user")
-      .first();
+    const updatedPost = await fetchFullPostById(id);
 
     res.status(200).json({
       message: "Post stats updated",
-      post: formatPost(updatedPost),
+      post: formatPost(updatedPost, req.user?.id ?? null),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const reactToPost = async (req, res, next) => {
+  try {
+    const postId = parsePostId(req.params.id);
+    if (!postId) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const existingPost = await db.orm.public.Post.where({ id: postId }).first();
+    if (!existingPost) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const { type } = req.body;
+    const existingReaction = await db.orm.public.PostReaction.where({
+      userId: req.user.id,
+      postId,
+    }).first();
+
+    if (existingReaction) {
+      if (existingReaction.type === type) {
+        await db.orm.public.PostReaction.where({
+          id: existingReaction.id,
+        }).delete();
+      } else {
+        await db.orm.public.PostReaction.where({
+          id: existingReaction.id,
+        }).update({ type });
+      }
+    } else {
+      await db.orm.public.PostReaction.create({
+        userId: req.user.id,
+        postId,
+        type,
+      });
+    }
+
+    const allReactions = await db.orm.public.PostReaction.where({
+      postId,
+    }).all();
+    const likes = allReactions.filter((r) => r.type === "LIKE").length;
+    const dislikes = allReactions.filter((r) => r.type === "DISLIKE").length;
+
+    await db.orm.public.Post.where({ id: postId }).update({ likes, dislikes });
+
+    const updatedPost = await fetchFullPostById(postId);
+
+    res.status(200).json({
+      message: "Reaction updated",
+      post: formatPost(updatedPost, req.user.id),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const toggleBookmark = async (req, res, next) => {
+  try {
+    const postId = parsePostId(req.params.id);
+    if (!postId) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const existingPost = await db.orm.public.Post.where({ id: postId }).first();
+    if (!existingPost) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const existing = await db.orm.public.Bookmark.where({
+      userId: req.user.id,
+      postId,
+    }).first();
+
+    let bookmarked;
+    if (existing) {
+      await db.orm.public.Bookmark.where({ id: existing.id }).delete();
+      bookmarked = false;
+    } else {
+      await db.orm.public.Bookmark.create({
+        userId: req.user.id,
+        postId,
+      });
+      bookmarked = true;
+    }
+
+    res.status(200).json({
+      message: bookmarked ? "Post bookmarked" : "Bookmark removed",
+      postId,
+      bookmarked,
     });
   } catch (error) {
     next(error);
@@ -229,15 +365,12 @@ export const addComment = async (req, res, next) => {
       authorUsername: req.user.username,
     });
 
-    const updatedPost = await db.orm.public.Post.where({ id: postId })
-      .include("comments")
-      .include("user")
-      .first();
+    const updatedPost = await fetchFullPostById(postId);
 
     res.status(201).json({
       message: "Comment added successfully",
       comment: formatComment(comment),
-      post: formatPost(updatedPost),
+      post: formatPost(updatedPost, req.user.id),
     });
   } catch (error) {
     next(error);

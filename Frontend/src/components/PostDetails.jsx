@@ -17,7 +17,9 @@ import {
   addComment,
   deletePost,
   postActions,
+  reactToPost,
   syncPostStats,
+  toggleBookmarkPost,
 } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import ConfirmDialog from "./ConfirmDialog";
@@ -142,56 +144,63 @@ const PostDetails = () => {
     );
   };
 
-  const handleToggleLike = () => {
+  const handleToggleLike = async () => {
     if (!isAuthenticated) {
       requireLoginPrompt();
       return;
     }
-    const nextLikes = post.likedByMe
-      ? Math.max(0, (post.reactions?.likes ?? 0) - 1)
-      : (post.reactions?.likes ?? 0) + 1;
-    const nextDislikes =
-      !post.likedByMe && post.dislikedByMe
-        ? Math.max(0, (post.reactions?.dislikes ?? 0) - 1)
-        : (post.reactions?.dislikes ?? 0);
-
-    dispatch(postActions.toggleLike(post.id));
-    dispatch(
-      syncPostStats({
-        id: post.id,
-        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
-      })
-    );
+    try {
+      await dispatch(reactToPost({ id: post.id, type: "LIKE" })).unwrap();
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not update reaction.",
+          type: "danger",
+        })
+      );
+    }
   };
 
-  const handleToggleDislike = () => {
+  const handleToggleDislike = async () => {
     if (!isAuthenticated) {
       requireLoginPrompt();
       return;
     }
-    const nextDislikes = post.dislikedByMe
-      ? Math.max(0, (post.reactions?.dislikes ?? 0) - 1)
-      : (post.reactions?.dislikes ?? 0) + 1;
-    const nextLikes =
-      !post.dislikedByMe && post.likedByMe
-        ? Math.max(0, (post.reactions?.likes ?? 0) - 1)
-        : (post.reactions?.likes ?? 0);
-
-    dispatch(postActions.toggleDislike(post.id));
-    dispatch(
-      syncPostStats({
-        id: post.id,
-        updates: { reactions: { likes: nextLikes, dislikes: nextDislikes } },
-      })
-    );
+    try {
+      await dispatch(reactToPost({ id: post.id, type: "DISLIKE" })).unwrap();
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not update reaction.",
+          type: "danger",
+        })
+      );
+    }
   };
 
-  const handleToggleBookmark = () => {
+  const handleToggleBookmark = async () => {
     if (!isAuthenticated) {
       requireLoginPrompt();
       return;
     }
-    dispatch(postActions.toggleBookmark(post.id));
+    try {
+      const result = await dispatch(toggleBookmarkPost(post.id)).unwrap();
+      dispatch(
+        uiActions.addToast({
+          message: result.bookmarked
+            ? "Saved to collection."
+            : "Removed from saved.",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not update bookmark.",
+          type: "danger",
+        })
+      );
+    }
   };
 
   const isOwnPost =
