@@ -14,6 +14,30 @@ const sanitizePublicUser = (user) => ({
   createdAt: user.createdAt,
 });
 
+export const searchUsers = async (req, res, next) => {
+  try {
+    const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+    if (!q) {
+      return res.status(200).json({ users: [] });
+    }
+    const cleanQ = q.startsWith("@") ? q.slice(1) : q;
+
+    const allUsers = await db.orm.public.User.all();
+    const matched = allUsers
+      .filter(
+        (u) =>
+          u.name?.toLowerCase().includes(cleanQ) ||
+          u.username?.toLowerCase().includes(cleanQ)
+      )
+      .slice(0, 6)
+      .map(sanitizePublicUser);
+
+    res.status(200).json({ users: matched });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getProfileByUsername = async (req, res, next) => {
   try {
     const username = String(req.params.username || "")
@@ -144,6 +168,103 @@ export const unfollowUser = async (req, res, next) => {
       message: "Unfollowed user",
       following: false,
       followersCount: followers.length,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getFollowers = async (req, res, next) => {
+  try {
+    const username = String(req.params.username || "")
+      .trim()
+      .toLowerCase();
+
+    const user = await db.orm.public.User.where({ username }).first();
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    const follows = await db.orm.public.Follow.where({
+      followingId: user.id,
+    })
+      .include("follower")
+      .orderBy((f) => f.createdAt.desc())
+      .all();
+
+    res.status(200).json({
+      followers: follows
+        .map((f) => f.follower)
+        .filter(Boolean)
+        .map(sanitizePublicUser),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getFollowing = async (req, res, next) => {
+  try {
+    const username = String(req.params.username || "")
+      .trim()
+      .toLowerCase();
+
+    const user = await db.orm.public.User.where({ username }).first();
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    const follows = await db.orm.public.Follow.where({
+      followerId: user.id,
+    })
+      .include("following")
+      .orderBy((f) => f.createdAt.desc())
+      .all();
+
+    res.status(200).json({
+      following: follows
+        .map((f) => f.following)
+        .filter(Boolean)
+        .map(sanitizePublicUser),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyActivity = async (req, res, next) => {
+  try {
+    const comments = await db.orm.public.Comment.where({
+      userId: req.user.id,
+    })
+      .include("post")
+      .orderBy((c) => c.createdAt.desc())
+      .all();
+
+    const reactions = await db.orm.public.PostReaction.where({
+      userId: req.user.id,
+      type: "LIKE",
+    })
+      .include("post")
+      .orderBy((r) => r.createdAt.desc())
+      .all();
+
+    res.status(200).json({
+      comments: comments.map((c) => ({
+        id: c.id,
+        body: c.body,
+        postId: c.postId,
+        postTitle: c.post?.title || "Post",
+        createdAt: c.createdAt,
+      })),
+      likedPosts: reactions
+        .map((r) => r.post)
+        .filter(Boolean)
+        .map((p) => ({
+          id: p.id,
+          title: p.title,
+          createdAt: p.createdAt,
+        })),
     });
   } catch (error) {
     next(error);

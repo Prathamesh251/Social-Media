@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -9,8 +9,12 @@ import {
   FiMail,
   FiHash,
   FiArrowRight,
+  FiTrash2,
+  FiMessageSquare,
+  FiHeart,
 } from "react-icons/fi";
 import { updateUserProfile } from "../store/AuthSlice";
+import { deleteComment } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import { USERS_API_URL } from "../config/env";
 import Post from "./Post";
@@ -35,7 +39,18 @@ const Profile = () => {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
-  const [tab, setTab] = useState("mine"); // mine | saved
+  const [tab, setTab] = useState("mine"); // mine | saved | activity
+
+  const [activity, setActivity] = useState({ comments: [], likedPosts: [] });
+  const [loadingActivity, setLoadingActivity] = useState(false);
+
+  const [listModal, setListModal] = useState({
+    open: false,
+    type: "followers", // followers | following
+    users: [],
+    loading: false,
+  });
+  const listDialogRef = useRef(null);
 
   const targetUsername = routeUsername || currentUser?.username;
 
@@ -67,6 +82,48 @@ const Profile = () => {
       cancelled = true;
     };
   }, [targetUsername, currentUser?.id]);
+
+  useEffect(() => {
+    if (!isOwnProfile || tab !== "activity") return;
+    let cancelled = false;
+
+    const loadActivity = async () => {
+      setLoadingActivity(true);
+      try {
+        const res = await fetch(`${USERS_API_URL}/me/activity`, {
+          credentials: "include",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) {
+            setActivity({
+              comments: data.comments || [],
+              likedPosts: data.likedPosts || [],
+            });
+          }
+        }
+      } catch {
+        // ignore network error
+      } finally {
+        if (!cancelled) setLoadingActivity(false);
+      }
+    };
+
+    loadActivity();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOwnProfile, tab]);
+
+  useEffect(() => {
+    const dialog = listDialogRef.current;
+    if (!dialog) return;
+    if (listModal.open && !dialog.open) {
+      dialog.showModal();
+    } else if (!listModal.open && dialog.open) {
+      dialog.close();
+    }
+  }, [listModal.open]);
 
   const displayedUser = isOwnProfile
     ? {
@@ -119,6 +176,55 @@ const Profile = () => {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+  const openConnectionsModal = async (type) => {
+    if (!displayedUser?.username) return;
+    setListModal({ open: true, type, users: [], loading: true });
+    try {
+      const res = await fetch(
+        `${USERS_API_URL}/${displayedUser.username}/${type}`,
+        { credentials: "include" }
+      );
+      const data = await res.json().catch(() => ({}));
+      setListModal({
+        open: true,
+        type,
+        users: data[type] || [],
+        loading: false,
+      });
+    } catch {
+      setListModal((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  const closeConnectionsModal = () => {
+    setListModal((prev) => ({ ...prev, open: false }));
+  };
+
+  const handleDeleteActivityComment = async (postId, commentId) => {
+    try {
+      await dispatch(deleteComment({ postId, commentId })).unwrap();
+      setActivity((prev) => ({
+        ...prev,
+        comments: prev.comments.filter(
+          (c) => String(c.id) !== String(commentId)
+        ),
+      }));
+      dispatch(
+        uiActions.addToast({
+          message: "Comment deleted.",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not delete comment.",
+          type: "danger",
+        })
+      );
+    }
+  };
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -239,15 +345,22 @@ const Profile = () => {
           </div>
         </div>
 
-        {/* Center Avatar + Real Stats Row */}
+        {/* Center Avatar + Clickable Followers & Likes Row */}
         <div className="row align-items-center text-center g-3 mb-4">
           <div className="col-4">
-            <div className="h4 fw-bold mb-0 text-white">
-              {displayedUser?.followersCount ?? 0}
-            </div>
-            <div className="small" style={{ color: "#a1a1aa" }}>
-              followers
-            </div>
+            <button
+              type="button"
+              className="btn btn-link text-decoration-none p-0 text-white"
+              onClick={() => openConnectionsModal("followers")}
+              title="View followers"
+            >
+              <div className="h4 fw-bold mb-0">
+                {displayedUser?.followersCount ?? 0}
+              </div>
+              <div className="small" style={{ color: "#a1a1aa" }}>
+                followers
+              </div>
+            </button>
           </div>
           <div className="col-4 d-flex justify-content-center">
             <span className="avatar-circle avatar-circle-lg">{initials}</span>
@@ -286,18 +399,21 @@ const Profile = () => {
             </p>
           )}
 
-          {/* Stats / Role Pills */}
+          {/* Stats / Following Pill */}
           <div className="d-flex flex-wrap justify-content-center gap-2 mb-4">
-            <span
-              className="badge rounded-pill fw-normal px-3 py-2"
+            <button
+              type="button"
+              className="badge rounded-pill fw-normal px-3 py-2 btn"
               style={{
                 backgroundColor: "rgba(255,255,255,0.09)",
                 color: "#e4e4e7",
                 border: "1px solid rgba(255,255,255,0.12)",
               }}
+              onClick={() => openConnectionsModal("following")}
+              title="View following"
             >
               {displayedUser?.followingCount ?? 0} following
-            </span>
+            </button>
             <span
               className="badge rounded-pill fw-normal px-3 py-2"
               style={{
@@ -435,7 +551,7 @@ const Profile = () => {
       </div>
 
       {/* Monochrome Tabs */}
-      <div className="d-flex gap-2 mb-3">
+      <div className="d-flex flex-wrap gap-2 mb-3">
         <button
           type="button"
           className={`btn btn-sm rounded-pill px-4 ${
@@ -446,23 +562,194 @@ const Profile = () => {
           {isOwnProfile ? "My Posts" : "Posts"} ({userPosts.length})
         </button>
         {isOwnProfile && (
-          <button
-            type="button"
-            className={`btn btn-sm rounded-pill px-4 ${
-              tab === "saved" ? "btn-accent" : "btn-outline-secondary"
-            }`}
-            onClick={() => setTab("saved")}
-          >
-            Saved ({savedPosts.length})
-          </button>
+          <>
+            <button
+              type="button"
+              className={`btn btn-sm rounded-pill px-4 ${
+                tab === "saved" ? "btn-accent" : "btn-outline-secondary"
+              }`}
+              onClick={() => setTab("saved")}
+            >
+              Saved ({savedPosts.length})
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm rounded-pill px-4 ${
+                tab === "activity" ? "btn-accent" : "btn-outline-secondary"
+              }`}
+              onClick={() => setTab("activity")}
+            >
+              Activity &amp; Comments
+            </button>
+          </>
         )}
       </div>
 
-      {displayedPosts.length === 0 ? (
-        <WelcomeMessage hasFilters={false} />
+      {/* Tab Content */}
+      {isOwnProfile && tab === "activity" ? (
+        loadingActivity ? (
+          <LoadingSpinner />
+        ) : (
+          <div className="d-flex flex-column gap-4">
+            <section className="surface-card p-4">
+              <h2 className="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+                <FiMessageSquare size={16} />
+                <span>My Comments ({activity.comments.length})</span>
+              </h2>
+              {activity.comments.length === 0 ? (
+                <p className="text-secondary small mb-0">
+                  You haven&apos;t commented on any posts yet.
+                </p>
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  {activity.comments.map((c) => (
+                    <div
+                      key={c.id}
+                      className="p-3 rounded-3 d-flex align-items-start justify-content-between gap-2"
+                      style={{ backgroundColor: "var(--app-surface-muted)" }}
+                    >
+                      <div>
+                        <Link
+                          to={`/posts/${c.postId}`}
+                          className="small fw-semibold text-decoration-none d-block mb-1"
+                        >
+                          On: {c.postTitle}
+                        </Link>
+                        <p className="mb-0 small">{c.body}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-link text-danger p-1"
+                        title="Delete comment"
+                        aria-label="Delete comment"
+                        onClick={() =>
+                          handleDeleteActivityComment(c.postId, c.id)
+                        }
+                      >
+                        <FiTrash2 size={15} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="surface-card p-4">
+              <h2 className="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+                <FiHeart size={16} />
+                <span>Liked Posts ({activity.likedPosts.length})</span>
+              </h2>
+              {activity.likedPosts.length === 0 ? (
+                <p className="text-secondary small mb-0">
+                  You haven&apos;t liked any posts yet.
+                </p>
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  {activity.likedPosts.map((p) => (
+                    <Link
+                      key={p.id}
+                      to={`/posts/${p.id}`}
+                      className="p-3 rounded-3 text-decoration-none d-flex align-items-center justify-content-between"
+                      style={{
+                        backgroundColor: "var(--app-surface-muted)",
+                        color: "inherit",
+                      }}
+                    >
+                      <span className="small fw-semibold">{p.title}</span>
+                      <FiArrowRight size={14} className="text-secondary" />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )
+      ) : displayedPosts.length === 0 ? (
+        isOwnProfile ? (
+          <WelcomeMessage hasFilters={false} />
+        ) : (
+          <div className="surface-card p-5 text-center my-3">
+            <h2 className="h5 fw-bold mb-1">No posts yet</h2>
+            <p className="text-secondary small mb-0">
+              @{displayedUser?.username} hasn&apos;t shared any posts yet.
+            </p>
+          </div>
+        )
       ) : (
         displayedPosts.map((post) => <Post key={post.id} post={post} />)
       )}
+
+      {/* Followers / Following Modal */}
+      <dialog
+        ref={listDialogRef}
+        className="app-dialog"
+        aria-labelledby="connections-dialog-title"
+        onClose={closeConnectionsModal}
+        {...{ closedby: "any" }}
+      >
+        <div className="p-4">
+          <div className="d-flex align-items-center justify-content-between mb-3">
+            <h2 id="connections-dialog-title" className="h5 mb-0 fw-bold">
+              {listModal.type === "followers" ? "Followers" : "Following"}
+            </h2>
+            <button
+              type="button"
+              className="btn-close"
+              aria-label="Close"
+              onClick={closeConnectionsModal}
+            />
+          </div>
+
+          {listModal.loading ? (
+            <p className="text-secondary small mb-0">Loading...</p>
+          ) : listModal.users.length === 0 ? (
+            <p className="text-secondary small mb-0">
+              {listModal.type === "followers"
+                ? "No followers yet."
+                : "Not following anyone yet."}
+            </p>
+          ) : (
+            <div className="d-flex flex-column gap-2">
+              {listModal.users.map((u) => {
+                const uInitials = (u.name || u.username || "U")
+                  .split(" ")
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase();
+                return (
+                  <Link
+                    key={u.id}
+                    to={`/profile/${u.username}`}
+                    onClick={closeConnectionsModal}
+                    className="p-2 rounded-3 text-decoration-none d-flex align-items-center justify-content-between"
+                    style={{
+                      backgroundColor: "var(--app-surface-muted)",
+                      color: "inherit",
+                    }}
+                  >
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="avatar-circle avatar-circle-sm">
+                        {uInitials}
+                      </span>
+                      <div>
+                        <div className="small fw-semibold">{u.name}</div>
+                        <div
+                          className="text-secondary"
+                          style={{ fontSize: "0.75rem" }}
+                        >
+                          @{u.username}
+                        </div>
+                      </div>
+                    </div>
+                    <FiArrowRight size={14} className="text-secondary" />
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </dialog>
     </div>
   );
 };

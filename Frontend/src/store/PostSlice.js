@@ -28,10 +28,16 @@ const normalizePost = (post, existing = {}) => ({
 
 export const fetchPosts = createAsyncThunk(
   "posts/fetchPosts",
-  async ({ cursor = null, limit = 10 } = {}) => {
+  async ({ cursor = null, limit = 10, q = "", tag = "" } = {}) => {
     const params = new URLSearchParams({ limit: String(limit) });
     if (cursor) {
       params.set("cursor", String(cursor));
+    }
+    if (q && q.trim()) {
+      params.set("q", q.trim());
+    }
+    if (tag && tag.trim()) {
+      params.set("tag", tag.trim());
     }
     const response = await fetch(`${API_BASE}?${params.toString()}`, {
       credentials: "include",
@@ -129,6 +135,26 @@ export const addComment = createAsyncThunk(
       postId,
       comment: normalizeComment(data.comment),
     };
+  }
+);
+
+export const deleteComment = createAsyncThunk(
+  "posts/deleteComment",
+  async ({ postId, commentId }) => {
+    const response = await fetch(
+      `${API_BASE}/${postId}/comments/${commentId}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to delete comment");
+    }
+
+    return { postId, commentId };
   }
 );
 
@@ -302,6 +328,15 @@ const postSlice = createSlice({
         if (post) {
           if (!post.comments) post.comments = [];
           post.comments.unshift(comment);
+        }
+      })
+      .addCase(deleteComment.fulfilled, (state, action) => {
+        const { postId, commentId } = action.payload;
+        const post = state.posts.find((p) => String(p.id) === String(postId));
+        if (post && Array.isArray(post.comments)) {
+          post.comments = post.comments.filter(
+            (c) => String(c.id) !== String(commentId)
+          );
         }
       })
       .addCase(reactToPost.fulfilled, (state, action) => {

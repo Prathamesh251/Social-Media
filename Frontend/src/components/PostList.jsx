@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FiHash, FiX, FiRefreshCw } from "react-icons/fi";
 import Post from "./Post";
 import WelcomeMessage from "./WelcomeMessage";
@@ -8,6 +9,8 @@ import { fetchPosts, postActions } from "../store/PostSlice";
 
 const PostList = () => {
   const dispatch = useDispatch();
+  const location = useLocation();
+  const navigate = useNavigate();
   const {
     posts,
     hasFetched,
@@ -23,19 +26,39 @@ const PostList = () => {
   } = useSelector((state) => state.posts);
   const currentUser = useSelector((state) => state.auth.user);
 
+  const activeFilter =
+    location.pathname === "/saved"
+      ? "saved"
+      : feedFilter === "saved"
+        ? "all"
+        : feedFilter;
+
   useEffect(() => {
     if (!hasFetched && !fetching) {
       dispatch(fetchPosts());
     }
   }, [dispatch, hasFetched, fetching]);
 
+  useEffect(() => {
+    if (!hasFetched) return;
+    const timer = setTimeout(() => {
+      dispatch(
+        fetchPosts({
+          q: searchQuery,
+          tag: selectedTag || "",
+        })
+      );
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [dispatch, searchQuery, selectedTag, hasFetched]);
+
   const filteredPosts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
     const list = posts.filter((post) => {
-      if (feedFilter === "saved" && !post.bookmarked) return false;
+      if (activeFilter === "saved" && !post.bookmarked) return false;
       if (
-        feedFilter === "mine" &&
+        activeFilter === "mine" &&
         String(post.userId) !== String(currentUser?.id)
       ) {
         return false;
@@ -46,12 +69,26 @@ const PostList = () => {
       }
 
       if (query) {
+        const cleanQuery = query.startsWith("#") ? query.slice(1) : query;
+        const handleQuery = query.startsWith("@") ? query.slice(1) : query;
         const inTitle = post.title?.toLowerCase().includes(query);
         const inBody = post.body?.toLowerCase().includes(query);
         const inTags = (post.tags || []).some((t) =>
-          t.toLowerCase().includes(query)
+          t.toLowerCase().includes(cleanQuery)
         );
-        if (!inTitle && !inBody && !inTags) return false;
+        const inAuthorName = post.author?.name?.toLowerCase().includes(query);
+        const inAuthorUsername = post.author?.username
+          ?.toLowerCase()
+          .includes(handleQuery);
+        if (
+          !inTitle &&
+          !inBody &&
+          !inTags &&
+          !inAuthorName &&
+          !inAuthorUsername
+        ) {
+          return false;
+        }
       }
 
       return true;
@@ -73,17 +110,20 @@ const PostList = () => {
     }
 
     return sorted;
-  }, [posts, feedFilter, selectedTag, searchQuery, sortBy, currentUser?.id]);
+  }, [posts, activeFilter, selectedTag, searchQuery, sortBy, currentUser?.id]);
 
   const hasFilters =
     Boolean(searchQuery.trim()) ||
     Boolean(selectedTag) ||
-    feedFilter !== "all";
+    activeFilter !== "all";
 
   const clearAllFilters = () => {
     dispatch(postActions.setSearchQuery(""));
     dispatch(postActions.clearSelectedTag());
     dispatch(postActions.setFeedFilter("all"));
+    if (location.pathname === "/saved") {
+      navigate("/");
+    }
   };
 
   if (fetching && !hasFetched) {
@@ -120,9 +160,18 @@ const PostList = () => {
               key={item.key}
               type="button"
               className={`btn btn-sm rounded-pill px-3 ${
-                feedFilter === item.key ? "btn-accent" : "btn-link text-decoration-none text-secondary"
+                activeFilter === item.key
+                  ? "btn-accent"
+                  : "btn-link text-decoration-none text-secondary"
               }`}
-              onClick={() => dispatch(postActions.setFeedFilter(item.key))}
+              onClick={() => {
+                dispatch(postActions.setFeedFilter(item.key));
+                if (item.key === "saved") {
+                  navigate("/saved");
+                } else if (location.pathname === "/saved") {
+                  navigate("/");
+                }
+              }}
             >
               {item.label}
             </button>

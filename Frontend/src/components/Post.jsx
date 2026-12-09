@@ -21,6 +21,7 @@ import {
 } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import ConfirmDialog from "./ConfirmDialog";
+import LikesModal from "./LikesModal";
 
 const formatRelativeTime = (isoString) => {
   if (!isoString) return "Recently";
@@ -38,6 +39,7 @@ const Post = ({ post }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [likesOpen, setLikesOpen] = useState(false);
   const selectedTag = useSelector((state) => state.posts.selectedTag);
   const currentUser = useSelector((state) => state.auth.user);
 
@@ -282,6 +284,16 @@ const Post = ({ post }) => {
               <FiHeart size={15} />
               <span>{likesCount}</span>
             </button>
+            {likesCount > 0 && (
+              <button
+                type="button"
+                className="btn btn-link btn-sm text-secondary text-decoration-none px-1"
+                onClick={() => setLikesOpen(true)}
+                title="View who liked this post"
+              >
+                Liked by
+              </button>
+            )}
 
             <button
               type="button"
@@ -345,6 +357,12 @@ const Post = ({ post }) => {
         confirmLabel="Delete Post"
         onConfirm={handleConfirmDelete}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <LikesModal
+        postId={post.id}
+        open={likesOpen}
+        onClose={() => setLikesOpen(false)}
       />
     </>
   );

@@ -15,7 +15,6 @@ function App() {
   const dispatch = useDispatch();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const theme = useSelector((state) => state.ui.theme);
-  const feedFilter = useSelector((state) => state.posts.feedFilter);
 
   useEffect(() => {
     dispatch(fetchCurrentUser());
@@ -42,17 +41,15 @@ function App() {
           to="/"
           end
           onClick={() => dispatch(postActions.setFeedFilter("all"))}
-          className={({ isActive }) =>
-            `dock-btn ${isActive && feedFilter === "all" ? "active" : ""}`
-          }
+          className={({ isActive }) => `dock-btn ${isActive ? "active" : ""}`}
           aria-label="Feed"
         >
           <FiStar size={18} />
         </NavLink>
         <NavLink
-          to="/"
+          to="/saved"
           onClick={() => dispatch(postActions.setFeedFilter("saved"))}
-          className={`dock-btn ${feedFilter === "saved" ? "active" : ""}`}
+          className={({ isActive }) => `dock-btn ${isActive ? "active" : ""}`}
           aria-label="Saved posts"
         >
           <FiBookmark size={18} />

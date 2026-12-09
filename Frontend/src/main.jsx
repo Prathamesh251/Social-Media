@@ -18,6 +18,7 @@ const router = createBrowserRouter([
     element: <App />,
     children: [
       { path: "/", element: <PostList /> },
+      { path: "/saved", element: <PostList /> },
       {
         path: "/create-post",
         element: (

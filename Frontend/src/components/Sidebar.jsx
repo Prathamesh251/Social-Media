@@ -17,7 +17,6 @@ const Sidebar = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const posts = useSelector((state) => state.posts.posts);
   const selectedTag = useSelector((state) => state.posts.selectedTag);
-  const feedFilter = useSelector((state) => state.posts.feedFilter);
   const user = useSelector((state) => state.auth.user);
 
   const trendingTags = useMemo(() => {
@@ -109,19 +108,19 @@ const Sidebar = ({ isOpen, onClose }) => {
             end
             onClick={() => handleNavClick("all")}
             className={({ isActive }) =>
-              `sidebar-link ${isActive && feedFilter === "all" ? "active" : ""}`
+              `sidebar-link ${isActive ? "active" : ""}`
             }
           >
             <FiHome size={17} />
             <span>Feed</span>
           </NavLink>
 
-          <Link
-            to="/"
+          <NavLink
+            to="/saved"
             onClick={() => handleNavClick("saved")}
-            className={`sidebar-link justify-content-between ${
-              feedFilter === "saved" ? "active" : ""
-            }`}
+            className={({ isActive }) =>
+              `sidebar-link justify-content-between ${isActive ? "active" : ""}`
+            }
           >
             <span className="d-flex align-items-center gap-3">
               <FiBookmark size={17} />
@@ -132,7 +131,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                 {savedCount}
               </span>
             )}
-          </Link>
+          </NavLink>
 
           <NavLink
             to="/create-post"

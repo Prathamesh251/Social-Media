@@ -6,9 +6,11 @@ import {
   updatePost,
   updatePostStats,
   reactToPost,
+  getPostLikes,
   toggleBookmark,
   deletePost,
   addComment,
+  deleteComment,
 } from "../Controller/postController.js";
 import { optionalAuth, requireAuth } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validate.js";
@@ -32,6 +34,7 @@ postRouter.patch(
   validate(updatePostStatsSchema),
   updatePostStats
 );
+postRouter.get("/:id/likes", optionalAuth, getPostLikes);
 postRouter.post(
   "/:id/react",
   requireAuth,
@@ -46,5 +49,6 @@ postRouter.post(
   validate(addCommentSchema),
   addComment
 );
+postRouter.delete("/:id/comments/:commentId", requireAuth, deleteComment);
 
 export default postRouter;

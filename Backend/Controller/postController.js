@@ -93,6 +93,39 @@ export const getPosts = async (req, res, next) => {
       query = query.where((p) => p.id.lt(cursor));
     }
 
+    const search = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+    const tagFilter = typeof req.query.tag === "string" ? req.query.tag.trim().toLowerCase() : "";
+
+    if (search || tagFilter) {
+      const allRows = await query.orderBy((p) => p.id.desc()).all();
+      const currentUserId = req.user?.id ?? null;
+      const filtered = allRows.filter((p) => {
+        if (tagFilter && !(p.tags || []).some((t) => t.toLowerCase() === tagFilter)) {
+          return false;
+        }
+        if (search) {
+          const cleanSearch = search.startsWith("#") ? search.slice(1) : search;
+          const inTitle = p.title?.toLowerCase().includes(search);
+          const inBody = p.body?.toLowerCase().includes(search);
+          const inTags = (p.tags || []).some((t) => t.toLowerCase().includes(cleanSearch));
+          const inAuthorName = p.user?.name?.toLowerCase().includes(search);
+          const inAuthorUsername = p.user?.username?.toLowerCase().includes(
+            search.startsWith("@") ? search.slice(1) : search
+          );
+          if (!inTitle && !inBody && !inTags && !inAuthorName && !inAuthorUsername) {
+            return false;
+          }
+        }
+        return true;
+      });
+      const items = filtered.slice(0, limit);
+      return res.status(200).json({
+        posts: items.map((p) => formatPost(p, currentUserId)),
+        nextCursor: null,
+        hasMore: false,
+      });
+    }
+
     const rows = await query
       .orderBy((p) => p.id.desc())
       .limit(limit + 1)
@@ -277,6 +310,41 @@ export const reactToPost = async (req, res, next) => {
   }
 };
 
+export const getPostLikes = async (req, res, next) => {
+  try {
+    const postId = parsePostId(req.params.id);
+    if (!postId) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const existingPost = await db.orm.public.Post.where({ id: postId }).first();
+    if (!existingPost) {
+      throw new AppError("Post not found", 404);
+    }
+
+    const reactions = await db.orm.public.PostReaction.where({
+      postId,
+      type: "LIKE",
+    })
+      .include("user")
+      .orderBy((r) => r.createdAt.desc())
+      .all();
+
+    const likes = reactions
+      .map((r) => r.user)
+      .filter(Boolean)
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        username: u.username,
+      }));
+
+    res.status(200).json({ likes });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const toggleBookmark = async (req, res, next) => {
   try {
     const postId = parsePostId(req.params.id);
@@ -371,6 +439,40 @@ export const addComment = async (req, res, next) => {
       message: "Comment added successfully",
       comment: formatComment(comment),
       post: formatPost(updatedPost, req.user.id),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteComment = async (req, res, next) => {
+  try {
+    const postId = parsePostId(req.params.id);
+    const commentId = parsePostId(req.params.commentId);
+    if (!postId || !commentId) {
+      throw new AppError("Comment not found", 404);
+    }
+
+    const comment = await db.orm.public.Comment.where({
+      id: commentId,
+    }).first();
+    if (!comment || comment.postId !== postId) {
+      throw new AppError("Comment not found", 404);
+    }
+
+    if (comment.userId !== req.user.id) {
+      throw new AppError(
+        "You do not have permission to delete this comment",
+        403
+      );
+    }
+
+    await db.orm.public.Comment.where({ id: commentId }).delete();
+
+    res.status(200).json({
+      message: "Comment deleted successfully",
+      postId,
+      commentId,
     });
   } catch (error) {
     next(error);

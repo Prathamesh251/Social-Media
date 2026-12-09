@@ -15,6 +15,7 @@ import {
 } from "react-icons/fi";
 import {
   addComment,
+  deleteComment,
   deletePost,
   postActions,
   reactToPost,
@@ -23,6 +24,7 @@ import {
 } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import ConfirmDialog from "./ConfirmDialog";
+import LikesModal from "./LikesModal";
 
 const PostDetails = () => {
   const { postId } = useParams();
@@ -38,6 +40,7 @@ const PostDetails = () => {
   const post = storePost || loaderPost;
   const [commentText, setCommentText] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [likesOpen, setLikesOpen] = useState(false);
 
   const hasStorePost = Boolean(storePost);
   const isAuthenticated = Boolean(currentUser?.isAuthenticated);
@@ -203,6 +206,27 @@ const PostDetails = () => {
     }
   };
 
+  const handleDeleteComment = async (commentId) => {
+    try {
+      await dispatch(
+        deleteComment({ postId: post.id, commentId })
+      ).unwrap();
+      dispatch(
+        uiActions.addToast({
+          message: "Comment deleted.",
+          type: "success",
+        })
+      );
+    } catch {
+      dispatch(
+        uiActions.addToast({
+          message: "Could not delete comment.",
+          type: "danger",
+        })
+      );
+    }
+  };
+
   const isOwnPost =
     currentUser?.isAuthenticated &&
     String(post.userId) === String(currentUser.id);
@@ -304,6 +328,16 @@ const PostDetails = () => {
               <FiHeart size={16} />
               <span>{post.reactions?.likes ?? 0}</span>
             </button>
+            {(post.reactions?.likes ?? 0) > 0 && (
+              <button
+                type="button"
+                className="btn btn-link btn-sm text-secondary text-decoration-none px-1"
+                onClick={() => setLikesOpen(true)}
+                title="View who liked this post"
+              >
+                Liked by
+              </button>
+            )}
             <button
               type="button"
               className={`action-btn ${post.dislikedByMe ? "disliked" : ""}`}
@@ -398,20 +432,39 @@ const PostDetails = () => {
                 .join("")
                 .slice(0, 2)
                 .toUpperCase();
+              const isOwnComment =
+                isAuthenticated &&
+                String(comment.user?.id) === String(currentUser?.id);
               return (
                 <div
                   key={comment.id}
                   className="p-3 rounded-3"
                   style={{ backgroundColor: "var(--app-surface-muted)" }}
                 >
-                  <div className="d-flex align-items-center gap-2 mb-1">
-                    <span className="avatar-circle avatar-circle-sm">
-                      {initials}
-                    </span>
-                    <span className="fw-semibold small">{name}</span>
-                    <span className="text-secondary" style={{ fontSize: "0.75rem" }}>
-                      @{comment.user?.username || "user"}
-                    </span>
+                  <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="avatar-circle avatar-circle-sm">
+                        {initials}
+                      </span>
+                      <span className="fw-semibold small">{name}</span>
+                      <span
+                        className="text-secondary"
+                        style={{ fontSize: "0.75rem" }}
+                      >
+                        @{comment.user?.username || "user"}
+                      </span>
+                    </div>
+                    {isOwnComment && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-link text-danger p-1"
+                        title="Delete comment"
+                        aria-label="Delete comment"
+                        onClick={() => handleDeleteComment(comment.id)}
+                      >
+                        <FiTrash2 size={14} />
+                      </button>
+                    )}
                   </div>
                   <p className="mb-0 small" style={{ lineHeight: 1.5 }}>
                     {comment.body}
@@ -430,6 +483,12 @@ const PostDetails = () => {
         confirmLabel="Delete Post"
         onConfirm={handleDelete}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <LikesModal
+        postId={post.id}
+        open={likesOpen}
+        onClose={() => setLikesOpen(false)}
       />
     </div>
   );
