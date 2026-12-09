@@ -5,6 +5,7 @@ import authRouter from "./router/authRouter.js";
 import healthRouter from "./router/healthRouter.js";
 import postRouter from "./router/postRouter.js";
 import userRouter from "./router/userRouter.js";
+import uploadRouter from "./router/uploadRouter.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -32,6 +33,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/health", healthRouter);
 app.use("/api/posts", postRouter);
 app.use("/api/users", userRouter);
+app.use("/api/upload", uploadRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
