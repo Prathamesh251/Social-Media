@@ -1,5 +1,6 @@
 import { db } from "../src/prisma/db.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { createAndSendNotification } from "../utils/notify.js";
 
 const parsePostId = (rawId) => {
   const id = Number(rawId);
@@ -301,6 +302,15 @@ export const reactToPost = async (req, res, next) => {
 
     const updatedPost = await fetchFullPostById(postId);
 
+    if (req.body.type === "LIKE" && updatedPost?.userId) {
+      await createAndSendNotification({
+        recipientId: updatedPost.userId,
+        senderId: req.user.id,
+        type: "LIKE",
+        postId,
+      });
+    }
+
     res.status(200).json({
       message: "Reaction updated",
       post: formatPost(updatedPost, req.user.id),
@@ -434,6 +444,16 @@ export const addComment = async (req, res, next) => {
     });
 
     const updatedPost = await fetchFullPostById(postId);
+
+    if (updatedPost?.userId) {
+      await createAndSendNotification({
+        recipientId: updatedPost.userId,
+        senderId: req.user.id,
+        type: "COMMENT",
+        postId,
+        commentId: comment.id,
+      });
+    }
 
     res.status(201).json({
       message: "Comment added successfully",

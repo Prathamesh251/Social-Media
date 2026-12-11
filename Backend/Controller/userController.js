@@ -1,5 +1,6 @@
 import { db } from "../src/prisma/db.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { createAndSendNotification } from "../utils/notify.js";
 
 const parseUserId = (rawId) => {
   const id = Number(rawId);
@@ -131,6 +132,12 @@ export const followUser = async (req, res, next) => {
       await db.orm.public.Follow.create({
         followerId: req.user.id,
         followingId: targetId,
+      });
+
+      await createAndSendNotification({
+        recipientId: targetId,
+        senderId: req.user.id,
+        type: "FOLLOW",
       });
     }
 

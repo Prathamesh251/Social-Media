@@ -14,6 +14,8 @@ model User {
   bookmarks    Bookmark[]
   followers    Follow[]           @relation("UserFollowers")
   following    Follow[]           @relation("UserFollowing")
+  receivedNotifications Notification[] @relation("NotificationRecipient")
+  sentNotifications     Notification[] @relation("NotificationSender")
   createdAt    DateTime           @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
 }
@@ -42,6 +44,7 @@ model Post {
   comments      Comment[]
   postReactions PostReaction[]
   bookmarks     Bookmark[]
+  notifications Notification[]
   createdAt     DateTime           @default(now()) @onCreate(now())
   updatedAt     temporal.UpdatedAt
 
@@ -57,6 +60,7 @@ model Comment {
   userId         Int?
   authorName     String   @default("Guest User")
   authorUsername String   @default("guest")
+  notifications  Notification[]
   createdAt      DateTime @default(now()) @onCreate(now())
 }
 
@@ -92,4 +96,21 @@ model Follow {
   createdAt   DateTime @default(now()) @onCreate(now())
 
   @@unique([followerId, followingId])
+}
+
+model Notification {
+  id          Int      @id @default(autoincrement())
+  type        String
+  isRead      Boolean  @default(false)
+  recipient   User     @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  recipientId Int
+  sender      User     @relation("NotificationSender", fields: [senderId], references: [id], onDelete: Cascade)
+  senderId    Int
+  post        Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId      Int?
+  comment     Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId   Int?
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  @@index([recipientId, createdAt])
 }

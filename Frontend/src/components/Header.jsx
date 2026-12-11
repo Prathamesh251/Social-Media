@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import NotificationBell from "./NotificationBell.jsx";
 import {
   FiMenu,
   FiSearch,
@@ -383,6 +384,10 @@ const Header = ({ onToggleSidebar }) => {
           >
             {theme === "light" ? <FiMoon size={15} /> : <FiSun size={15} />}
           </button>
+
+          <NotificationBell
+            currentUser={user?.isAuthenticated ? user : null}
+          />
 
           <Link
             to="/create-post"

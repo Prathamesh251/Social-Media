@@ -1,11 +1,14 @@
+import http from "node:http";
 import express from "express";
 import cookieParser from "cookie-parser";
 import env from "./config/env.js";
+import { initSocket } from "./config/socket.js";
 import authRouter from "./router/authRouter.js";
 import healthRouter from "./router/healthRouter.js";
 import postRouter from "./router/postRouter.js";
 import userRouter from "./router/userRouter.js";
 import uploadRouter from "./router/uploadRouter.js";
+import notificationRouter from "./router/notificationRouter.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -34,10 +37,14 @@ app.use("/api/health", healthRouter);
 app.use("/api/posts", postRouter);
 app.use("/api/users", userRouter);
 app.use("/api/upload", uploadRouter);
+app.use("/api/notifications", notificationRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(env.port, () => {
+const httpServer = http.createServer(app);
+initSocket(httpServer);
+
+httpServer.listen(env.port, () => {
   console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
 });

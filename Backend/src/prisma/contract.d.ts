@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'2055ba74393b8871d51f69cc237789d98c29a23418ef9e32a4eb6586619d0453'>;
+  StorageHashBase<'c525c9ad0c4a764851a450e91cb74c0e20fc13363e49d896632eae8da47815f3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'998947255cee13f73d9b4535203c7ef2711c916008a542d57d1c4a4eb5043c6f'>;
+  ExecutionHashBase<'91cf76281a0e392355d774666675172df1bc5c75505a7447d819f6baea5d1586'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -321,9 +321,10 @@ export namespace Models {
     id: FieldOutputTypes['public']['Comment']['id'];
     postId: FieldOutputTypes['public']['Comment']['postId'];
     userId: FieldOutputTypes['public']['Comment']['userId'];
+    notifications: public_Notification[];
     post: public_Post;
     user: public_User | null;
-    readonly [RelationKeys]?: 'post' | 'user';
+    readonly [RelationKeys]?: 'notifications' | 'post' | 'user';
   };
   export type public_Follow = {
     createdAt: FieldOutputTypes['public']['Follow']['createdAt'];
@@ -333,6 +334,21 @@ export namespace Models {
     follower: public_User;
     following: public_User;
     readonly [RelationKeys]?: 'follower' | 'following';
+  };
+  export type public_Notification = {
+    commentId: FieldOutputTypes['public']['Notification']['commentId'];
+    createdAt: FieldOutputTypes['public']['Notification']['createdAt'];
+    id: FieldOutputTypes['public']['Notification']['id'];
+    isRead: FieldOutputTypes['public']['Notification']['isRead'];
+    postId: FieldOutputTypes['public']['Notification']['postId'];
+    recipientId: FieldOutputTypes['public']['Notification']['recipientId'];
+    senderId: FieldOutputTypes['public']['Notification']['senderId'];
+    type: FieldOutputTypes['public']['Notification']['type'];
+    comment: public_Comment | null;
+    post: public_Post | null;
+    recipient: public_User;
+    sender: public_User;
+    readonly [RelationKeys]?: 'comment' | 'post' | 'recipient' | 'sender';
   };
   export type public_Post = {
     body: FieldOutputTypes['public']['Post']['body'];
@@ -347,9 +363,10 @@ export namespace Models {
     views: FieldOutputTypes['public']['Post']['views'];
     bookmarks: public_Bookmark[];
     comments: public_Comment[];
+    notifications: public_Notification[];
     postReactions: public_PostReaction[];
     user: public_User | null;
-    readonly [RelationKeys]?: 'bookmarks' | 'comments' | 'postReactions' | 'user';
+    readonly [RelationKeys]?: 'bookmarks' | 'comments' | 'notifications' | 'postReactions' | 'user';
   };
   export type public_PostReaction = {
     createdAt: FieldOutputTypes['public']['PostReaction']['createdAt'];
@@ -387,9 +404,19 @@ export namespace Models {
     following: public_Follow[];
     posts: public_Post[];
     reactions: public_PostReaction[];
+    receivedNotifications: public_Notification[];
+    sentNotifications: public_Notification[];
     sessions: public_Session[];
     readonly [RelationKeys]?:
-      'bookmarks' | 'comments' | 'followers' | 'following' | 'posts' | 'reactions' | 'sessions';
+      | 'bookmarks'
+      | 'comments'
+      | 'followers'
+      | 'following'
+      | 'posts'
+      | 'reactions'
+      | 'receivedNotifications'
+      | 'sentNotifications'
+      | 'sessions';
   };
 }
 
@@ -398,6 +425,7 @@ export declare const models: {
     Bookmark: Models.public_Bookmark;
     Comment: Models.public_Comment;
     Follow: Models.public_Follow;
+    Notification: Models.public_Notification;
     Post: Models.public_Post;
     PostReaction: Models.public_PostReaction;
     Session: Models.public_Session;
@@ -668,6 +696,152 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Follow';
                     readonly columns: readonly ['followingId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Notification: {
+              columns: {
+                readonly commentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly isRead: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly postId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly recipientId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly senderId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Notification_commentId_idx_b5a4f615';
+                  readonly prefix: 'Notification_commentId_idx';
+                  readonly columns: readonly ['commentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Notification_postId_idx_a7a72715';
+                  readonly prefix: 'Notification_postId_idx';
+                  readonly columns: readonly ['postId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Notification_recipientId_createdAt_idx_4cb575bd';
+                  readonly prefix: 'Notification_recipientId_createdAt_idx';
+                  readonly columns: readonly ['recipientId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Notification_recipientId_idx_c9527cf8';
+                  readonly prefix: 'Notification_recipientId_idx';
+                  readonly columns: readonly ['recipientId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Notification_senderId_idx_4689c490';
+                  readonly prefix: 'Notification_senderId_idx';
+                  readonly columns: readonly ['senderId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Notification';
+                    readonly columns: readonly ['commentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Comment';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Notification';
+                    readonly columns: readonly ['postId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Post';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Notification';
+                    readonly columns: readonly ['recipientId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Notification';
+                    readonly columns: readonly ['senderId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1030,6 +1204,10 @@ type ContractBase = Omit<
     readonly Bookmark: { readonly namespace: 'public' & NamespaceId; readonly model: 'Bookmark' };
     readonly Comment: { readonly namespace: 'public' & NamespaceId; readonly model: 'Comment' };
     readonly Follow: { readonly namespace: 'public' & NamespaceId; readonly model: 'Follow' };
+    readonly Notification: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Notification';
+    };
     readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
     readonly PostReaction: {
       readonly namespace: 'public' & NamespaceId;
@@ -1132,6 +1310,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly notifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Notification';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['commentId'];
+                };
+              };
               readonly post: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
                 readonly cardinality: 'N:1';
@@ -1219,6 +1408,101 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Notification: {
+            readonly fields: {
+              readonly commentId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly isRead: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly postId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly recipientId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly senderId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly comment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Comment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['commentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly post: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['postId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly recipient: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['recipientId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sender: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['senderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Notification';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly commentId: { readonly column: 'commentId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly isRead: { readonly column: 'isRead' };
+                readonly postId: { readonly column: 'postId' };
+                readonly recipientId: { readonly column: 'recipientId' };
+                readonly senderId: { readonly column: 'senderId' };
+                readonly type: { readonly column: 'type' };
+              };
+            };
+          };
           readonly Post: {
             readonly fields: {
               readonly body: {
@@ -1287,6 +1571,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Comment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['postId'];
+                };
+              };
+              readonly notifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Notification';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1566,6 +1861,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly receivedNotifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Notification';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['recipientId'];
+                };
+              };
+              readonly sentNotifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Notification';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['senderId'];
+                };
+              };
               readonly sessions: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1656,6 +1973,18 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Follow';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Notification';
             readonly field: 'createdAt';
             readonly namespace: 'public';
           };

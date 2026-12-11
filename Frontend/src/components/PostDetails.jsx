@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useLoaderData, useNavigate, useParams } from "react-router-dom";
+import {
+  useLoaderData,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import {
   FiArrowLeft,
   FiHeart,
@@ -28,6 +33,8 @@ import LikesModal from "./LikesModal";
 
 const PostDetails = () => {
   const { postId } = useParams();
+  const location = useLocation();
+  const [highlightedCommentId, setHighlightedCommentId] = useState(null);
   const loaderPost = useLoaderData();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -246,6 +253,30 @@ const PostDetails = () => {
     .toUpperCase();
 
   const comments = post.comments || [];
+
+  useEffect(() => {
+    const hl = location.state?.highlight;
+    const senderId = location.state?.senderId;
+    const commentId = location.state?.commentId;
+    if (hl !== "COMMENT" || !comments.length) return;
+
+    const matching = commentId
+      ? comments.find((c) => Number(c.id) === Number(commentId))
+      : [...comments]
+          .reverse()
+          .find((c) => String(c.user?.id ?? c.userId) === String(senderId));
+    if (!matching) return;
+
+    setHighlightedCommentId(matching.id);
+    setTimeout(() => {
+      document
+        .getElementById(`comment-${matching.id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+
+    const timer = setTimeout(() => setHighlightedCommentId(null), 3000);
+    return () => clearTimeout(timer);
+  }, [location.state, comments]);
   const tags = (post.tags || []).filter(Boolean);
 
   return (
@@ -438,8 +469,19 @@ const PostDetails = () => {
               return (
                 <div
                   key={comment.id}
-                  className="p-3 rounded-3"
-                  style={{ backgroundColor: "var(--app-surface-muted)" }}
+                  id={`comment-${comment.id}`}
+                  className={`p-3 rounded-3 ${
+                    highlightedCommentId === comment.id
+                      ? "border border-2 border-primary shadow"
+                      : ""
+                  }`}
+                  style={{
+                    backgroundColor:
+                      highlightedCommentId === comment.id
+                        ? "rgba(13, 110, 253, 0.12)"
+                        : "var(--app-surface-muted)",
+                    transition: "background-color 0.3s ease",
+                  }}
                 >
                   <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
                     <div className="d-flex align-items-center gap-2">

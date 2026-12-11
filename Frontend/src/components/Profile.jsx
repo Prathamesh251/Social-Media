@@ -16,7 +16,7 @@ import {
 import { updateUserProfile } from "../store/AuthSlice";
 import { deleteComment } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
-import { USERS_API_URL } from "../config/env";
+import { USERS_API_URL, NOTIFICATIONS_API_URL } from "../config/env";
 import Post from "./Post";
 import WelcomeMessage from "./WelcomeMessage";
 import LoadingSpinner from "./LoadingSpinner";
@@ -41,7 +41,11 @@ const Profile = () => {
   const [bio, setBio] = useState("");
   const [tab, setTab] = useState("mine"); // mine | saved | activity
 
-  const [activity, setActivity] = useState({ comments: [], likedPosts: [] });
+  const [activity, setActivity] = useState({
+    comments: [],
+    likedPosts: [],
+    notifications: [],
+  });
   const [loadingActivity, setLoadingActivity] = useState(false);
 
   const [listModal, setListModal] = useState({
@@ -90,17 +94,18 @@ const Profile = () => {
     const loadActivity = async () => {
       setLoadingActivity(true);
       try {
-        const res = await fetch(`${USERS_API_URL}/me/activity`, {
-          credentials: "include",
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) {
-            setActivity({
-              comments: data.comments || [],
-              likedPosts: data.likedPosts || [],
-            });
-          }
+        const [actRes, notifRes] = await Promise.all([
+          fetch(`${USERS_API_URL}/me/activity`, { credentials: "include" }),
+          fetch(NOTIFICATIONS_API_URL, { credentials: "include" }),
+        ]);
+        const data = actRes.ok ? await actRes.json() : {};
+        const notifData = notifRes.ok ? await notifRes.json() : {};
+        if (!cancelled) {
+          setActivity({
+            comments: data.comments || [],
+            likedPosts: data.likedPosts || [],
+            notifications: notifData.notifications || [],
+          });
         }
       } catch {
         // ignore network error
@@ -591,6 +596,95 @@ const Profile = () => {
           <LoadingSpinner />
         ) : (
           <div className="d-flex flex-column gap-4">
+            <section className="surface-card p-4">
+              <h2 className="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+                <span>Notifications ({activity.notifications.length})</span>
+              </h2>
+              {activity.notifications.length === 0 ? (
+                <p className="text-secondary small mb-0">
+                  No notifications yet.
+                </p>
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  {activity.notifications.map((n) => {
+                    const actor =
+                      n.sender?.name || n.sender?.username || "Someone";
+                    const postLabel = n.post?.title
+                      ? `"${n.post.title}"`
+                      : "your post";
+                    const badgeClass =
+                      n.type === "COMMENT"
+                        ? "bg-primary-subtle text-primary"
+                        : n.type === "LIKE"
+                          ? "bg-danger-subtle text-danger"
+                          : "bg-success-subtle text-success";
+                    const msg =
+                      n.type === "COMMENT"
+                        ? n.comment?.body
+                          ? `${actor} commented: "${n.comment.body}" on ${postLabel}`
+                          : `${actor} commented on ${postLabel}`
+                        : n.type === "LIKE"
+                          ? `${actor} liked ${postLabel}`
+                          : n.type === "FOLLOW"
+                            ? `${actor} started following you`
+                            : `${actor} interacted with ${postLabel}`;
+                    return (
+                      <div
+                        key={n.id}
+                        className="p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3"
+                        style={{
+                          backgroundColor: !n.isRead
+                            ? "var(--app-surface-muted)"
+                            : "transparent",
+                        }}
+                      >
+                        <div className="small">
+                          <div className="d-flex align-items-center gap-2 mb-1">
+                            <span
+                              className={`badge rounded-pill ${badgeClass}`}
+                              style={{ fontSize: "0.7rem" }}
+                            >
+                              {n.type}
+                            </span>
+                            {!n.isRead && (
+                              <span
+                                className="badge rounded-pill bg-primary"
+                                style={{ fontSize: "0.65rem" }}
+                              >
+                                New
+                              </span>
+                            )}
+                          </div>
+                          <div className={!n.isRead ? "fw-semibold" : ""}>
+                            {msg}
+                          </div>
+                          <div
+                            className="text-secondary mt-1"
+                            style={{ fontSize: "0.75rem" }}
+                          >
+                            {new Date(n.createdAt).toLocaleString()}
+                          </div>
+                        </div>
+                        {n.postId && (
+                          <Link
+                            to={`/posts/${n.postId}`}
+                            state={{
+                              highlight: n.type,
+                              senderId: n.sender?.id,
+                              commentId: n.commentId,
+                            }}
+                            className="btn btn-sm btn-outline-secondary rounded-pill px-3 flex-shrink-0"
+                          >
+                            View
+                          </Link>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
             <section className="surface-card p-4">
               <h2 className="h6 fw-bold mb-3 d-flex align-items-center gap-2">
                 <FiMessageSquare size={16} />
