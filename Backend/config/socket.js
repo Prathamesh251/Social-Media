@@ -3,6 +3,11 @@ import jwt from "jsonwebtoken";
 import env from "./env.js";
 
 let io = null;
+const onlineUserCounts = new Map();
+
+function getOnlineUserIds() {
+  return Array.from(onlineUserCounts.keys());
+}
 
 function parseCookieValue(cookieHeader, name) {
   if (!cookieHeader) return null;
@@ -54,9 +59,44 @@ export function initSocket(httpServer) {
   io.on("connection", (socket) => {
     const userRoom = `user:${socket.userId}`;
     socket.join(userRoom);
+
+    const prevCount = onlineUserCounts.get(socket.userId) || 0;
+    onlineUserCounts.set(socket.userId, prevCount + 1);
+    if (prevCount === 0) {
+      io.emit("user:online", { userId: socket.userId });
+    }
+    socket.emit("presence:list", { userIds: getOnlineUserIds() });
+
     console.log(`Socket connected: ${socket.id} (user ${socket.userId})`);
 
+    socket.on("presence:get", () => {
+      socket.emit("presence:list", { userIds: getOnlineUserIds() });
+    });
+
+    socket.on("typing:start", ({ recipientId, conversationId }) => {
+      if (!recipientId || !conversationId) return;
+      emitToUser(Number(recipientId), "typing:start", {
+        conversationId: Number(conversationId),
+        userId: socket.userId,
+      });
+    });
+
+    socket.on("typing:stop", ({ recipientId, conversationId }) => {
+      if (!recipientId || !conversationId) return;
+      emitToUser(Number(recipientId), "typing:stop", {
+        conversationId: Number(conversationId),
+        userId: socket.userId,
+      });
+    });
+
     socket.on("disconnect", () => {
+      const currentCount = onlineUserCounts.get(socket.userId) || 0;
+      if (currentCount <= 1) {
+        onlineUserCounts.delete(socket.userId);
+        io.emit("user:offline", { userId: socket.userId });
+      } else {
+        onlineUserCounts.set(socket.userId, currentCount - 1);
+      }
       console.log(`Socket disconnected: ${socket.id} (user ${socket.userId})`);
     });
   });

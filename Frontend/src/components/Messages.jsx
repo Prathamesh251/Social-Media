@@ -9,7 +9,9 @@ import {
 } from "../config/env.js";
 
 export default function Messages() {
-  const currentUser = useSelector((state) => state.user);
+  const { user: currentUser, isAuthenticated } = useSelector(
+    (state) => state.auth
+  );
   const [conversations, setConversations] = useState([]);
   const [activeConv, setActiveConv] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -18,11 +20,15 @@ export default function Messages() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
+  const [isTyping, setIsTyping] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState([]);
   const bottomRef = useRef(null);
+  const socketRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
 
   // Load conversations
   useEffect(() => {
-    if (!currentUser?.isAuthenticated) return;
+    if (!isAuthenticated) return;
     fetch(CONVERSATIONS_API_URL, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -31,7 +37,7 @@ export default function Messages() {
         }
       })
       .catch(() => {});
-  }, [currentUser?.isAuthenticated]);
+  }, [isAuthenticated]);
 
   // Load messages for active conversation
   useEffect(() => {
@@ -61,12 +67,45 @@ export default function Messages() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Real-time incoming messages
+  // Real-time incoming messages, presence & typing indicators
   useEffect(() => {
-    if (!currentUser?.isAuthenticated) return;
+    if (!isAuthenticated) return;
+    setIsTyping(false);
     const socket = io(API_BASE_URL || "/", { withCredentials: true });
+    socketRef.current = socket;
+
+    socket.emit("presence:get");
+
+    socket.on("presence:list", ({ userIds }) => {
+      setOnlineUsers(Array.isArray(userIds) ? userIds.map(Number) : []);
+    });
+
+    socket.on("user:online", ({ userId }) => {
+      setOnlineUsers((prev) =>
+        prev.includes(Number(userId)) ? prev : [...prev, Number(userId)]
+      );
+    });
+
+    socket.on("user:offline", ({ userId }) => {
+      setOnlineUsers((prev) => prev.filter((id) => id !== Number(userId)));
+    });
+
+    socket.on("typing:start", ({ conversationId }) => {
+      if (Number(activeConv?.id) === Number(conversationId)) {
+        setIsTyping(true);
+      }
+    });
+
+    socket.on("typing:stop", ({ conversationId }) => {
+      if (Number(activeConv?.id) === Number(conversationId)) {
+        setIsTyping(false);
+      }
+    });
 
     socket.on("message:new", (msg) => {
+      if (Number(activeConv?.id) === Number(msg.conversationId)) {
+        setIsTyping(false);
+      }
       if (activeConv?.id === msg.conversationId) {
         setMessages((prev) => [...prev, msg]);
       }
@@ -99,7 +138,7 @@ export default function Messages() {
     });
 
     return () => socket.disconnect();
-  }, [currentUser?.isAuthenticated, activeConv?.id]);
+  }, [isAuthenticated, activeConv?.id]);
 
   // Search users to start a new chat
   useEffect(() => {
@@ -174,6 +213,13 @@ export default function Messages() {
           )
         );
         setText("");
+        if (socketRef.current && activeConv?.otherUser?.id) {
+          clearTimeout(typingTimeoutRef.current);
+          socketRef.current.emit("typing:stop", {
+            recipientId: activeConv.otherUser.id,
+            conversationId: activeConv.id,
+          });
+        }
       }
     } finally {
       setSending(false);
@@ -240,8 +286,18 @@ export default function Messages() {
                     }`}
                   >
                     <div className="d-flex justify-content-between align-items-center">
-                      <span className="fw-semibold small">
-                        {c.otherUser?.name || c.otherUser?.username || "User"}
+                      <span className="fw-semibold small d-flex align-items-center gap-2">
+                        <span>
+                          {c.otherUser?.name || c.otherUser?.username || "User"}
+                        </span>
+                        {c.otherUser?.id &&
+                          onlineUsers.includes(Number(c.otherUser.id)) && (
+                            <span
+                              className="rounded-circle bg-success d-inline-block"
+                              style={{ width: 8, height: 8 }}
+                              title="Active now"
+                            />
+                          )}
                       </span>
                       {c.unreadCount > 0 && (
                         <span className="badge rounded-pill bg-primary">
@@ -284,11 +340,26 @@ export default function Messages() {
                     @{activeConv.otherUser.username}
                   </span>
                 )}
+                {activeConv.otherUser?.id &&
+                  onlineUsers.includes(Number(activeConv.otherUser.id)) && (
+                    <span className="badge rounded-pill bg-success-subtle text-success small d-inline-flex align-items-center gap-1">
+                      <span
+                        className="rounded-circle bg-success d-inline-block"
+                        style={{ width: 6, height: 6 }}
+                      />
+                      Active now
+                    </span>
+                  )}
+                {isTyping && (
+                  <span className="badge rounded-pill bg-primary-subtle text-primary ms-auto">
+                    typing...
+                  </span>
+                )}
               </div>
 
               <div className="flex-grow-1 overflow-auto p-3 d-flex flex-column gap-2">
                 {messages.map((m) => {
-                  const isMine = m.senderId === currentUser?.id;
+                  const isMine = Number(m.senderId) === Number(currentUser?.id);
                   return (
                     <div
                       key={m.id}
@@ -330,7 +401,22 @@ export default function Messages() {
                   className="form-control rounded-pill"
                   placeholder="Type a message..."
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    if (socketRef.current && activeConv?.otherUser?.id) {
+                      socketRef.current.emit("typing:start", {
+                        recipientId: activeConv.otherUser.id,
+                        conversationId: activeConv.id,
+                      });
+                      clearTimeout(typingTimeoutRef.current);
+                      typingTimeoutRef.current = setTimeout(() => {
+                        socketRef.current?.emit("typing:stop", {
+                          recipientId: activeConv.otherUser.id,
+                          conversationId: activeConv.id,
+                        });
+                      }, 1500);
+                    }
+                  }}
                 />
                 <button
                   type="submit"
