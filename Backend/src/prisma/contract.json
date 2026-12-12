@@ -553,6 +553,16 @@
                   "kind": "scalar"
                 }
               },
+              "mediaUrls": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "tags": {
                 "many": {
                   "elementNullable": false
@@ -692,6 +702,9 @@
                 },
                 "likes": {
                   "column": "likes"
+                },
+                "mediaUrls": {
+                  "column": "mediaUrls"
                 },
                 "tags": {
                   "column": "tags"
@@ -1702,6 +1715,11 @@
             "Post": {
               "checks": [
                 {
+                  "expression": "array_position(\"mediaUrls\", NULL) IS NULL",
+                  "name": "Post_mediaUrls_elem_not_null_b444c885",
+                  "prefix": "Post_mediaUrls_elem_not_null"
+                },
+                {
                   "expression": "array_position(\"tags\", NULL) IS NULL",
                   "name": "Post_tags_elem_not_null_aecbe9e2",
                   "prefix": "Post_tags_elem_not_null"
@@ -1754,6 +1772,18 @@
                   "default": {
                     "kind": "literal",
                     "value": 0
+                  },
+                  "nullable": false
+                },
+                "mediaUrls": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
                   },
                   "nullable": false
                 },
@@ -2142,7 +2172,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c85168dcc23fc265306515a9e828605c02a086273586bb9aeeb2a9e87171d62f"
+    "storageHash": "4d883ec2d2a20be776f8493d842b59cdf472296dc902d5d4da97ffd8761ff2a0"
   },
   "execution": {
     "executionHash": "91cf76281a0e392355d774666675172df1bc5c75505a7447d819f6baea5d1586",

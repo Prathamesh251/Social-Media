@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
+import MediaCarousel from "./MediaCarousel.jsx";
 import {
   FiHeart,
   FiThumbsDown,
@@ -252,14 +253,24 @@ const Post = ({ post }) => {
           <p className="mb-0 text-secondary" style={{ lineHeight: 1.65 }}>
             {post.body}
           </p>
-          {post.imageUrl && (
-            <img
-              src={post.imageUrl}
-              alt={post.title}
-              className="img-fluid rounded-3 mt-3 border"
-              style={{ maxHeight: 380, width: "100%", objectFit: "cover" }}
-            />
-          )}
+          {(() => {
+            const mediaList =
+              post.mediaUrls?.length > 0
+                ? post.mediaUrls
+                : post.imageUrl
+                  ? [post.imageUrl]
+                  : [];
+            if (mediaList.length === 0) return null;
+            return (
+              <div className="mt-3">
+                <MediaCarousel
+                  mediaList={mediaList}
+                  title={post.title}
+                  maxHeight={380}
+                />
+              </div>
+            );
+          })()}
         </Link>
 
         {/* Tags */}

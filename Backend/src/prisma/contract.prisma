@@ -37,6 +37,7 @@ model Post {
   title         String
   body          String
   imageUrl      String?
+  mediaUrls     String[]           @default([])
   user          User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   userId        Int?
   likes         Int                @default(0)

@@ -20,14 +20,21 @@ export const createPostSchema = z
       .default(""),
     userId: z.union([z.string(), z.number()]).optional(),
     imageUrl: z.string().url().nullable().optional(),
+    mediaUrls: z.array(z.string().url()).optional(),
     tags: z.array(z.string().trim().min(1)).optional(),
     reactions: reactionsSchema.optional(),
     views: z.number().int().min(0).optional(),
   })
-  .refine((data) => Boolean(data.imageUrl) || (data.body && data.body.length >= 1), {
-    message: "Description is required when no image is uploaded",
-    path: ["body"],
-  });
+  .refine(
+    (data) =>
+      Boolean(data.imageUrl) ||
+      (Array.isArray(data.mediaUrls) && data.mediaUrls.length > 0) ||
+      (data.body && data.body.length >= 1),
+    {
+      message: "Description is required when no media is uploaded",
+      path: ["body"],
+    }
+  );
 
 export const updatePostSchema = z
   .object({

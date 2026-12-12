@@ -6,6 +6,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
+import MediaCarousel from "./MediaCarousel.jsx";
 import {
   FiArrowLeft,
   FiHeart,
@@ -326,14 +327,24 @@ const PostDetails = () => {
         <p className="fs-6 mb-4" style={{ lineHeight: 1.7 }}>
           {post.body}
         </p>
-        {post.imageUrl && (
-          <img
-            src={post.imageUrl}
-            alt={post.title}
-            className="img-fluid rounded-3 mb-4 border"
-            style={{ maxHeight: 460, width: "100%", objectFit: "cover" }}
-          />
-        )}
+        {(() => {
+          const mediaList =
+            post.mediaUrls?.length > 0
+              ? post.mediaUrls
+              : post.imageUrl
+                ? [post.imageUrl]
+                : [];
+          if (mediaList.length === 0) return null;
+          return (
+            <div className="mb-4">
+              <MediaCarousel
+                mediaList={mediaList}
+                title={post.title}
+                maxHeight={480}
+              />
+            </div>
+          );
+        })()}
 
         {tags.length > 0 && (
           <div className="d-flex flex-wrap gap-2 mb-4">

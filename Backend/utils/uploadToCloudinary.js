@@ -11,7 +11,7 @@ export function uploadToCloudinary(fileBuffer, folder = "social-media") {
     const stream = cloudinary.uploader.upload_stream(
       {
         folder,
-        resource_type: "image",
+        resource_type: "auto",
       },
       (error, result) => {
         if (error) {

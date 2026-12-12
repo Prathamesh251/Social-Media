@@ -36,46 +36,76 @@ const CreatePost = () => {
   const [body, setBody] = useState(
     isEditing && existingPost ? existingPost.body || "" : ""
   );
-  const [imageUrl, setImageUrl] = useState(
-    isEditing && existingPost ? existingPost.imageUrl || "" : ""
+  const [mediaUrls, setMediaUrls] = useState(
+    isEditing && existingPost
+      ? existingPost.mediaUrls?.length
+        ? existingPost.mediaUrls
+        : existingPost.imageUrl
+          ? [existingPost.imageUrl]
+          : []
+      : []
   );
   const [uploadingImage, setUploadingImage] = useState(false);
 
   const previewTags = parseTags(body);
 
   const handleImageChange = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+
+    const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+    const MAX_VIDEO_PART_BYTES = 95 * 1024 * 1024; // Stay under Cloudinary's 100 MB limit
 
     setUploadingImage(true);
     try {
-      const formData = new FormData();
-      formData.append("image", file);
-      const res = await fetch(UPLOAD_API_URL, {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Image upload failed");
+      const uploadQueue = [];
+      for (const file of files) {
+        if (file.type.startsWith("image/") && file.size > MAX_IMAGE_BYTES) {
+          throw new Error(`"${file.name}" exceeds the 25 MB image limit.`);
+        }
+        if (file.type.startsWith("video/") && file.size > MAX_VIDEO_PART_BYTES) {
+          throw new Error(
+            `"${file.name}" exceeds the 95 MB video limit. Please compress or trim it under 95 MB.`
+          );
+        }
+        uploadQueue.push(file);
       }
-      setImageUrl(data.url);
+
+      const uploadedUrls = [];
+      for (const item of uploadQueue.slice(0, 35)) {
+        const formData = new FormData();
+        formData.append("media", item);
+        const res = await fetch(`${UPLOAD_API_URL}/multiple`, {
+          method: "POST",
+          credentials: "include",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || "Media upload failed");
+        }
+        if (Array.isArray(data.urls)) {
+          uploadedUrls.push(...data.urls);
+        }
+      }
+
+      setMediaUrls((prev) => [...prev, ...uploadedUrls].slice(0, 35));
       dispatch(
         uiActions.addToast({
-          message: "Image uploaded!",
+          message: "Media uploaded!",
           type: "success",
         })
       );
     } catch (err) {
       dispatch(
         uiActions.addToast({
-          message: err.message || "Image upload failed",
+          message: err.message || "Media upload failed",
           type: "error",
         })
       );
     } finally {
       setUploadingImage(false);
+      event.target.value = "";
     }
   };
 
@@ -112,7 +142,8 @@ const CreatePost = () => {
           createPost({
             title: title.trim(),
             body: body.trim(),
-            imageUrl: imageUrl || null,
+            imageUrl: mediaUrls[0] || null,
+            mediaUrls,
             tags,
             userId: currentUser?.id || 1,
             reactions: { likes: 0, dislikes: 0 },
@@ -213,8 +244,8 @@ const CreatePost = () => {
               rows={5}
               className="form-control"
               placeholder="What's on your mind? Use #tags inline (e.g. #react #design)"
-              required={!imageUrl}
-              minLength={imageUrl ? undefined : 1}
+              required={mediaUrls.length === 0}
+              minLength={mediaUrls.length > 0 ? undefined : 1}
               maxLength={2000}
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -234,32 +265,59 @@ const CreatePost = () => {
 
           {uploadingImage && (
             <div className="small text-secondary mb-3">
-              Uploading image...
+              Uploading media...
             </div>
           )}
 
-          {imageUrl && (
-            <div className="mb-3 position-relative d-inline-block">
-              <img
-                src={imageUrl}
-                alt="Post preview"
-                className="rounded-3 border"
-                style={{ maxHeight: 260, width: "100%", objectFit: "cover" }}
-              />
-              <button
-                type="button"
-                className="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 rounded-pill px-2"
-                onClick={() => setImageUrl("")}
-              >
-                Remove
-              </button>
+          {mediaUrls.length > 0 && (
+            <div className="mb-3 d-flex flex-wrap gap-2">
+              {mediaUrls.map((url, idx) => {
+                const isVideo =
+                  /\/video\/upload\//i.test(url) ||
+                  /\.(mp4|webm|mov)(\?|$)/i.test(url);
+                return (
+                  <div key={url + idx} className="position-relative">
+                    {isVideo ? (
+                      <video
+                        src={url}
+                        controls
+                        className="rounded-3 border"
+                        style={{ maxHeight: 200, maxWidth: 260 }}
+                      />
+                    ) : (
+                      <img
+                        src={url}
+                        alt={`Upload ${idx + 1}`}
+                        className="rounded-3 border"
+                        style={{
+                          height: 160,
+                          width: 160,
+                          objectFit: "cover",
+                        }}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-pill px-2 py-0"
+                      onClick={() =>
+                        setMediaUrls((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
           <input
             id="post-image"
             type="file"
-            accept="image/*"
+            accept="image/*,video/*"
+            multiple
             className="d-none"
             onChange={handleImageChange}
             disabled={uploadingImage}
@@ -272,7 +330,9 @@ const CreatePost = () => {
               style={{ cursor: uploadingImage ? "not-allowed" : "pointer" }}
             >
               <FiImage size={15} />
-              <span>{imageUrl ? "Change image" : "Add image"}</span>
+              <span>
+                {mediaUrls.length > 0 ? "Add more media" : "Add images / video"}
+              </span>
             </label>
 
             <div className="d-flex gap-2">
