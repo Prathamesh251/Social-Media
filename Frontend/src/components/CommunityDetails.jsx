@@ -53,14 +53,21 @@ export default function CommunityDetails() {
   }, [slug, isAuthenticated]);
 
   useEffect(() => {
-    if (!isMod || tab !== "reports") return;
+    if (!isMod) {
+      setReports([]);
+      return;
+    }
     fetch(`${REPORTS_API_URL}/community/${slug}`, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.reports) setReports(data.reports);
       })
       .catch(() => {});
-  }, [isMod, tab, slug]);
+  }, [isMod, slug, tab]);
+
+  const pendingReportsCount = reports.filter(
+    (r) => r.status === "PENDING"
+  ).length;
 
   const toggleJoin = async () => {
     if (!isAuthenticated) {
@@ -285,6 +292,11 @@ export default function CommunityDetails() {
               >
                 <FiFlag size={13} />
                 <span>Mod Queue</span>
+                {pendingReportsCount > 0 && (
+                  <span className="badge rounded-pill bg-danger ms-1">
+                    {pendingReportsCount}
+                  </span>
+                )}
               </button>
             )}
           </div>

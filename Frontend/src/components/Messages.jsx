@@ -57,6 +57,7 @@ export default function Messages() {
               c.id === activeConv.id ? { ...c, unreadCount: 0 } : c
             )
           );
+          window.dispatchEvent(new Event("dm:refresh"));
         }
       })
       .catch(() => {});

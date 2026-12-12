@@ -90,7 +90,7 @@ const fetchFullPostById = (id) =>
 
 export const getPosts = async (req, res, next) => {
   try {
-    const cacheKey = `posts:feed:${req.user?.id || "anon"}:${req.originalUrl}`;
+    const cacheKey = `posts:feed:v2:${req.user?.id || "anon"}:${req.originalUrl}`;
     const cached = await getCache(cacheKey);
     if (cached) {
       return res.status(200).json(cached);
@@ -116,6 +116,8 @@ export const getPosts = async (req, res, next) => {
     const communityId = req.query.communityId ? Number(req.query.communityId) : null;
     if (communityId && Number.isInteger(communityId) && communityId > 0) {
       query = query.where({ communityId });
+    } else {
+      query = query.where({ communityId: null });
     }
 
     if (cursor !== null) {

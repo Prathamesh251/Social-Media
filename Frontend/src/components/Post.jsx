@@ -43,6 +43,9 @@ const Post = ({ post }) => {
   const dispatch = useDispatch();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [likesOpen, setLikesOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [submittingReport, setSubmittingReport] = useState(false);
   const selectedTag = useSelector((state) => state.posts.selectedTag);
   const currentUser = useSelector((state) => state.auth.user);
 
@@ -350,34 +353,9 @@ const Post = ({ post }) => {
                 type="button"
                 className="action-btn"
                 title="Report post"
-                onClick={async () => {
-                  const reason = window.prompt("Why are you reporting this post?");
-                  if (!reason || reason.trim().length < 3) return;
-                  try {
-                    const res = await fetch(REPORTS_API_URL, {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      credentials: "include",
-                      body: JSON.stringify({
-                        postId: post.id,
-                        reason: reason.trim(),
-                      }),
-                    });
-                    if (!res.ok) throw new Error("Failed to submit report");
-                    dispatch(
-                      uiActions.addToast({
-                        message: "Report submitted to moderators",
-                        type: "success",
-                      })
-                    );
-                  } catch {
-                    dispatch(
-                      uiActions.addToast({
-                        message: "Could not submit report",
-                        type: "error",
-                      })
-                    );
-                  }
+                onClick={() => {
+                  setReportReason("");
+                  setReportOpen(true);
                 }}
               >
                 <FiFlag size={14} />
@@ -424,6 +402,101 @@ const Post = ({ post }) => {
         open={likesOpen}
         onClose={() => setLikesOpen(false)}
       />
+
+      {reportOpen && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+          style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1060 }}
+          onClick={() => !submittingReport && setReportOpen(false)}
+        >
+          <div
+            className="surface-card p-4 shadow-lg"
+            style={{ width: "92%", maxWidth: 420 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h6 className="fw-bold mb-1 d-flex align-items-center gap-2">
+              <FiFlag size={16} className="text-danger" />
+              <span>Report Post</span>
+            </h6>
+            <p className="text-secondary small mb-3">
+              Help moderators understand what&apos;s wrong with this post.
+            </p>
+            <div className="d-flex flex-wrap gap-2 mb-3">
+              {["Spam", "Harassment", "Inappropriate content", "Off-topic"].map(
+                (preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`btn btn-sm rounded-pill px-3 ${
+                      reportReason === preset
+                        ? "btn-accent"
+                        : "btn-outline-secondary"
+                    }`}
+                    onClick={() => setReportReason(preset)}
+                  >
+                    {preset}
+                  </button>
+                )
+              )}
+            </div>
+            <textarea
+              className="form-control mb-3"
+              rows={3}
+              placeholder="Write a reason (min 3 characters)..."
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value)}
+            />
+            <div className="d-flex justify-content-end gap-2">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                disabled={submittingReport}
+                onClick={() => setReportOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-danger rounded-pill px-3"
+                disabled={submittingReport || reportReason.trim().length < 3}
+                onClick={async () => {
+                  setSubmittingReport(true);
+                  try {
+                    const res = await fetch(REPORTS_API_URL, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      credentials: "include",
+                      body: JSON.stringify({
+                        postId: post.id,
+                        reason: reportReason.trim(),
+                      }),
+                    });
+                    if (!res.ok) throw new Error("Failed to submit report");
+                    setReportOpen(false);
+                    dispatch(
+                      uiActions.addToast({
+                        message: "Report submitted to moderators",
+                        type: "success",
+                      })
+                    );
+                  } catch {
+                    dispatch(
+                      uiActions.addToast({
+                        message: "Could not submit report",
+                        type: "error",
+                      })
+                    );
+                  } finally {
+                    setSubmittingReport(false);
+                  }
+                }}
+              >
+                {submittingReport ? "Submitting..." : "Submit Report"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

@@ -1,6 +1,7 @@
 import { db } from "../src/prisma/db.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { invalidateCachePattern } from "../utils/cache.js";
+import { createAndSendNotification } from "../utils/notify.js";
 
 export const createReport = async (req, res, next) => {
   try {
@@ -39,6 +40,26 @@ export const createReport = async (req, res, next) => {
       postId,
       commentId,
     });
+
+    if (communityId) {
+      const mods = await db.orm.public.CommunityMember.where({
+        communityId,
+      }).all();
+      const targets = mods.filter((m) =>
+        ["ADMIN", "MODERATOR"].includes(m.role)
+      );
+      await Promise.all(
+        targets.map((m) =>
+          createAndSendNotification({
+            recipientId: m.userId,
+            senderId: req.user.id,
+            type: "REPORT",
+            postId,
+            commentId,
+          })
+        )
+      );
+    }
 
     res.status(201).json({
       message: "Report submitted",

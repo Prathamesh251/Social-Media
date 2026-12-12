@@ -109,6 +109,7 @@ export default function NotificationBell({ currentUser }) {
     }
     if (n.type === "LIKE") return `${actor} liked your ${postLabel}`;
     if (n.type === "FOLLOW") return `${actor} started following you`;
+    if (n.type === "REPORT") return `${actor} reported a post in your community`;
     return `${actor} interacted with your ${postLabel}`;
   };
 
@@ -174,13 +175,31 @@ export default function NotificationBell({ currentUser }) {
                       navigate(`/profile/${n.sender.username}`);
                     }
                   }}
-                  className={`list-group-item list-group-item-action text-start small ${
-                    !n.isRead ? "fw-semibold bg-light" : ""
+                  className={`list-group-item list-group-item-action text-start small text-body border-bottom ${
+                    !n.isRead ? "fw-semibold" : ""
                   }`}
+                  style={{
+                    backgroundColor: !n.isRead
+                      ? "rgba(13, 110, 253, 0.14)"
+                      : "transparent",
+                  }}
                 >
-                  <div>{formatMessage(n)}</div>
-                  <div className="text-muted" style={{ fontSize: "0.72rem" }}>
-                    {new Date(n.createdAt).toLocaleString()}
+                  <div className="d-flex align-items-start gap-2">
+                    {!n.isRead && (
+                      <span
+                        className="rounded-circle bg-primary flex-shrink-0 mt-1"
+                        style={{ width: 7, height: 7 }}
+                      />
+                    )}
+                    <div className="flex-grow-1">
+                      <div>{formatMessage(n)}</div>
+                      <div
+                        className="text-secondary mt-1"
+                        style={{ fontSize: "0.72rem" }}
+                      >
+                        {new Date(n.createdAt).toLocaleString()}
+                      </div>
+                    </div>
                   </div>
                 </button>
               ))

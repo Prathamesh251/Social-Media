@@ -1,6 +1,8 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, NavLink, useNavigate } from "react-router-dom";
+import { io } from "socket.io-client";
+import { API_BASE_URL, CONVERSATIONS_API_URL } from "../config/env.js";
 import {
   FiHome,
   FiBookmark,
@@ -20,6 +22,54 @@ const Sidebar = ({ isOpen, onClose }) => {
   const posts = useSelector((state) => state.posts.posts);
   const selectedTag = useSelector((state) => state.posts.selectedTag);
   const user = useSelector((state) => state.auth.user);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [dmPopup, setDmPopup] = useState(null);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setUnreadMessagesCount(0);
+      return;
+    }
+
+    const fetchUnreadCount = () => {
+      fetch(CONVERSATIONS_API_URL, { credentials: "include" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.conversations) {
+            const total = data.conversations.filter(
+              (c) => (c.unreadCount || 0) > 0
+            ).length;
+            setUnreadMessagesCount(total);
+          }
+        })
+        .catch(() => {});
+    };
+
+    fetchUnreadCount();
+    window.addEventListener("dm:refresh", fetchUnreadCount);
+
+    const socket = io(API_BASE_URL || "/", { withCredentials: true });
+    let popupTimer = null;
+    socket.on("message:new", (msg) => {
+      fetchUnreadCount();
+      if (msg && Number(msg.senderId) !== Number(user?.id)) {
+        setDmPopup({
+          id: msg.id,
+          senderName: msg.sender?.name || msg.sender?.username || "New message",
+          senderUsername: msg.sender?.username || "",
+          body: msg.body || (msg.mediaUrl ? "Sent an attachment" : "New message"),
+        });
+        clearTimeout(popupTimer);
+        popupTimer = setTimeout(() => setDmPopup(null), 5000);
+      }
+    });
+
+    return () => {
+      clearTimeout(popupTimer);
+      window.removeEventListener("dm:refresh", fetchUnreadCount);
+      socket.disconnect();
+    };
+  }, [user?.id]);
 
   const trendingTags = useMemo(() => {
     const counts = {};
@@ -156,10 +206,19 @@ const Sidebar = ({ isOpen, onClose }) => {
           <NavLink
             to="/messages"
             onClick={() => onClose?.()}
-            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+            className={({ isActive }) =>
+              `sidebar-link justify-content-between ${isActive ? "active" : ""}`
+            }
           >
-            <FiMessageCircle size={17} />
-            <span>Messages</span>
+            <span className="d-flex align-items-center gap-3">
+              <FiMessageCircle size={17} />
+              <span>Messages</span>
+            </span>
+            {unreadMessagesCount > 0 && (
+              <span className="badge rounded-pill bg-primary">
+                {unreadMessagesCount > 99 ? "99+" : unreadMessagesCount}
+              </span>
+            )}
           </NavLink>
 
           <NavLink
@@ -217,6 +276,49 @@ const Sidebar = ({ isOpen, onClose }) => {
           </div>
         </Link>
       </aside>
+
+      {dmPopup && (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            setDmPopup(null);
+            navigate("/messages");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              setDmPopup(null);
+              navigate("/messages");
+            }
+          }}
+          className="surface-card shadow-lg position-fixed bottom-0 end-0 m-3 p-3 border border-primary"
+          style={{
+            width: 320,
+            maxWidth: "calc(100vw - 2rem)",
+            zIndex: 1080,
+            cursor: "pointer",
+          }}
+        >
+          <div className="d-flex justify-content-between align-items-center mb-1">
+            <div className="d-flex align-items-center gap-2 small fw-bold text-primary">
+              <FiMessageCircle size={15} />
+              <span>{dmPopup.senderName}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-close btn-sm"
+              aria-label="Close"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDmPopup(null);
+              }}
+            />
+          </div>
+          <div className="small text-body text-truncate">
+            {dmPopup.body}
+          </div>
+        </div>
+      )}
     </>
   );
 };
