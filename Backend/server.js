@@ -11,6 +11,8 @@ import uploadRouter from "./router/uploadRouter.js";
 import notificationRouter from "./router/notificationRouter.js";
 import messageRouter from "./router/messageRouter.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
+import { connectRedis } from "./config/redis.js";
+import { apiLimiter, authLimiter } from "./middleware/ratelimiter.js";
 
 const app = express();
 
@@ -33,6 +35,10 @@ app.use((req, res, next) => {
 app.use(express.json());
 app.use(cookieParser());
 
+app.use("/api", apiLimiter);
+app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/register", authLimiter);
+
 app.use("/api/auth", authRouter);
 app.use("/api/health", healthRouter);
 app.use("/api/posts", postRouter);
@@ -49,4 +55,5 @@ initSocket(httpServer);
 
 httpServer.listen(env.port, () => {
   console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
+  connectRedis();
 });

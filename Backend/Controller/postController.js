@@ -1,6 +1,11 @@
 import { db } from "../src/prisma/db.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { createAndSendNotification } from "../utils/notify.js";
+import {
+  getCache,
+  setCache,
+  invalidateCachePattern,
+} from "../utils/cache.js";
 
 const parsePostId = (rawId) => {
   const id = Number(rawId);
@@ -75,6 +80,11 @@ const fetchFullPostById = (id) =>
 
 export const getPosts = async (req, res, next) => {
   try {
+    const cacheKey = `posts:feed:${req.user?.id || "anon"}:${req.originalUrl}`;
+    const cached = await getCache(cacheKey);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
     const rawLimit = Number(req.query.limit);
     const limit =
       Number.isInteger(rawLimit) && rawLimit > 0
@@ -139,11 +149,15 @@ export const getPosts = async (req, res, next) => {
     const nextCursor = hasMore ? items[items.length - 1].id : null;
     const currentUserId = req.user?.id ?? null;
 
-    res.status(200).json({
+    const payload = {
       posts: items.map((p) => formatPost(p, currentUserId)),
       nextCursor,
       hasMore,
-    });
+    };
+
+    await setCache(cacheKey, payload, 30);
+
+    res.status(200).json(payload);
   } catch (error) {
     next(error);
   }
@@ -184,6 +198,7 @@ export const createPost = async (req, res, next) => {
     });
 
     const fullPost = await fetchFullPostById(created.id);
+    await invalidateCachePattern("posts:feed:*");
 
     res.status(201).json({
       message: "Post created successfully",
@@ -305,6 +320,7 @@ export const reactToPost = async (req, res, next) => {
     await db.orm.public.Post.where({ id: postId }).update({ likes, dislikes });
 
     const updatedPost = await fetchFullPostById(postId);
+    await invalidateCachePattern("posts:feed:*");
 
     if (req.body.type === "LIKE" && updatedPost?.userId) {
       await createAndSendNotification({
@@ -448,6 +464,7 @@ export const addComment = async (req, res, next) => {
     });
 
     const updatedPost = await fetchFullPostById(postId);
+    await invalidateCachePattern("posts:feed:*");
 
     if (updatedPost?.userId) {
       await createAndSendNotification({
