@@ -17,6 +17,8 @@ model User {
   following    Follow[]           @relation("UserFollowing")
   receivedNotifications Notification[] @relation("NotificationRecipient")
   sentNotifications     Notification[] @relation("NotificationSender")
+  conversations         ConversationParticipant[]
+  sentMessages          Message[]
   createdAt    DateTime           @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
 }
@@ -116,4 +118,38 @@ model Notification {
   createdAt   DateTime @default(now()) @onCreate(now())
 
   @@index([recipientId, createdAt])
+}
+
+model Conversation {
+  id           Int                       @id @default(autoincrement())
+  participants ConversationParticipant[]
+  messages     Message[]
+  createdAt    DateTime                  @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+model ConversationParticipant {
+  id             Int          @id @default(autoincrement())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId Int
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         Int
+  lastReadAt     DateTime?
+  createdAt      DateTime     @default(now()) @onCreate(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  body           String       @default("")
+  mediaUrl       String?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId Int
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  senderId       Int
+  createdAt      DateTime     @default(now()) @onCreate(now())
+
+  @@index([conversationId, createdAt])
 }
