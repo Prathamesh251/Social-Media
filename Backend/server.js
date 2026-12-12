@@ -9,6 +9,7 @@ import postRouter from "./router/postRouter.js";
 import userRouter from "./router/userRouter.js";
 import uploadRouter from "./router/uploadRouter.js";
 import notificationRouter from "./router/notificationRouter.js";
+import messageRouter from "./router/messageRouter.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -38,6 +39,7 @@ app.use("/api/posts", postRouter);
 app.use("/api/users", userRouter);
 app.use("/api/upload", uploadRouter);
 app.use("/api/notifications", notificationRouter);
+app.use("/api/conversations", messageRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

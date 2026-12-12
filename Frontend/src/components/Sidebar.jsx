@@ -8,6 +8,7 @@ import {
   FiUser,
   FiHash,
   FiStar,
+  FiMessageCircle,
   FiX,
 } from "react-icons/fi";
 import { postActions } from "../store/PostSlice";
@@ -149,6 +150,15 @@ const Sidebar = ({ isOpen, onClose }) => {
           >
             <FiUser size={17} />
             <span>Profile</span>
+          </NavLink>
+
+          <NavLink
+            to="/messages"
+            onClick={() => onClose?.()}
+            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+          >
+            <FiMessageCircle size={17} />
+            <span>Messages</span>
           </NavLink>
         </nav>
 

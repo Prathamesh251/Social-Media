@@ -9,6 +9,7 @@ import PostList from "./components/PostList.jsx";
 import PostDetails from "./components/PostDetails.jsx";
 import { postDetailsLoader } from "./routes/loaders.js";
 import Profile from "./components/Profile.jsx";
+import Messages from "./components/Messages.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import postListStore from "./store/store.js";
 
@@ -51,6 +52,14 @@ const router = createBrowserRouter([
       {
         path: "/profile/:username",
         element: <Profile />,
+      },
+      {
+        path: "/messages",
+        element: (
+          <ProtectedRoute>
+            <Messages />
+          </ProtectedRoute>
+        ),
       },
     ],
   },

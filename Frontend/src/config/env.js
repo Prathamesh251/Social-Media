@@ -8,3 +8,4 @@ export const AUTH_API_URL = `${API_BASE_URL}/api/auth`;
 export const USERS_API_URL = `${API_BASE_URL}/api/users`;
 export const NOTIFICATIONS_API_URL = `${API_BASE_URL}/api/notifications`;
 export const UPLOAD_API_URL = `${API_BASE_URL}/api/upload`;
+export const CONVERSATIONS_API_URL = `${API_BASE_URL}/api/conversations`;
