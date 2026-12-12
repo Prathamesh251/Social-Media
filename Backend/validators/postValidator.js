@@ -21,6 +21,7 @@ export const createPostSchema = z
     userId: z.union([z.string(), z.number()]).optional(),
     imageUrl: z.string().url().nullable().optional(),
     mediaUrls: z.array(z.string().url()).optional(),
+    communityId: z.number().int().positive().nullable().optional(),
     tags: z.array(z.string().trim().min(1)).optional(),
     reactions: reactionsSchema.optional(),
     views: z.number().int().min(0).optional(),

@@ -19,6 +19,9 @@ model User {
   sentNotifications     Notification[] @relation("NotificationSender")
   conversations         ConversationParticipant[]
   sentMessages          Message[]
+  createdCommunities    Community[]
+  communityMemberships  CommunityMember[]
+  reports               Report[]
   createdAt    DateTime           @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
 }
@@ -40,6 +43,9 @@ model Post {
   body          String
   imageUrl      String?
   mediaUrls     String[]           @default([])
+  isPinned      Boolean            @default(false)
+  community     Community?         @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  communityId   Int?
   user          User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   userId        Int?
   likes         Int                @default(0)
@@ -50,10 +56,12 @@ model Post {
   postReactions PostReaction[]
   bookmarks     Bookmark[]
   notifications Notification[]
+  reports       Report[]
   createdAt     DateTime           @default(now()) @onCreate(now())
   updatedAt     temporal.UpdatedAt
 
   @@index([createdAt, id])
+  @@index([communityId, createdAt])
 }
 
 model Comment {
@@ -66,6 +74,7 @@ model Comment {
   authorName     String   @default("Guest User")
   authorUsername String   @default("guest")
   notifications  Notification[]
+  reports        Report[]
   createdAt      DateTime @default(now()) @onCreate(now())
 }
 
@@ -152,4 +161,51 @@ model Message {
   createdAt      DateTime     @default(now()) @onCreate(now())
 
   @@index([conversationId, createdAt])
+}
+
+model Community {
+  id          Int               @id @default(autoincrement())
+  name        String
+  slug        String            @unique
+  description String            @default("")
+  creator     User              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creatorId   Int
+  members     CommunityMember[]
+  posts       Post[]
+  reports     Report[]
+  createdAt   DateTime          @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([slug])
+}
+
+model CommunityMember {
+  id          Int       @id @default(autoincrement())
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  communityId Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      Int
+  role        String    @default("MEMBER")
+  joinedAt    DateTime  @default(now()) @onCreate(now())
+
+  @@unique([communityId, userId])
+  @@index([userId])
+}
+
+model Report {
+  id          Int        @id @default(autoincrement())
+  reason      String
+  status      String     @default("PENDING")
+  reporter    User       @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reporterId  Int
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  communityId Int?
+  post        Post?      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId      Int?
+  comment     Comment?   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId   Int?
+  createdAt   DateTime   @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([communityId, status])
 }

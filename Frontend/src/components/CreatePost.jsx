@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FiArrowLeft, FiHash, FiSend, FiSave, FiImage } from "react-icons/fi";
 import { createPost, updatePost } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
@@ -33,6 +33,9 @@ const getVideoDuration = (file) =>
 
 const CreatePost = () => {
   const { postId } = useParams();
+  const [searchParams] = useSearchParams();
+  const communityIdParam = searchParams.get("communityId");
+  const communityId = communityIdParam ? Number(communityIdParam) : null;
   const isEditing = Boolean(postId);
 
   const dispatch = useDispatch();
@@ -169,6 +172,7 @@ const CreatePost = () => {
             body: body.trim(),
             imageUrl: mediaUrls[0] || null,
             mediaUrls,
+            communityId: communityId || undefined,
             tags,
             userId: currentUser?.id || 1,
             reactions: { likes: 0, dislikes: 0 },

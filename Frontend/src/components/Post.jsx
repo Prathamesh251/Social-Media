@@ -13,7 +13,9 @@ import {
   FiEye,
   FiHash,
   FiCheck,
+  FiFlag,
 } from "react-icons/fi";
+import { REPORTS_API_URL } from "../config/env.js";
 import {
   deletePost,
   postActions,
@@ -342,6 +344,45 @@ const Post = ({ post }) => {
               <FiEye size={14} />
               <span>{post.views ?? 0}</span>
             </span>
+
+            {isAuthenticated && !isOwnPost && (
+              <button
+                type="button"
+                className="action-btn"
+                title="Report post"
+                onClick={async () => {
+                  const reason = window.prompt("Why are you reporting this post?");
+                  if (!reason || reason.trim().length < 3) return;
+                  try {
+                    const res = await fetch(REPORTS_API_URL, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      credentials: "include",
+                      body: JSON.stringify({
+                        postId: post.id,
+                        reason: reason.trim(),
+                      }),
+                    });
+                    if (!res.ok) throw new Error("Failed to submit report");
+                    dispatch(
+                      uiActions.addToast({
+                        message: "Report submitted to moderators",
+                        type: "success",
+                      })
+                    );
+                  } catch {
+                    dispatch(
+                      uiActions.addToast({
+                        message: "Could not submit report",
+                        type: "error",
+                      })
+                    );
+                  }
+                }}
+              >
+                <FiFlag size={14} />
+              </button>
+            )}
           </div>
 
           <div className="d-flex align-items-center gap-2">

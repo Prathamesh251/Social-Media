@@ -10,6 +10,8 @@ import PostDetails from "./components/PostDetails.jsx";
 import { postDetailsLoader } from "./routes/loaders.js";
 import Profile from "./components/Profile.jsx";
 import Messages from "./components/Messages.jsx";
+import Communities from "./components/Communities.jsx";
+import CommunityDetails from "./components/CommunityDetails.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import postListStore from "./store/store.js";
 
@@ -60,6 +62,14 @@ const router = createBrowserRouter([
             <Messages />
           </ProtectedRoute>
         ),
+      },
+      {
+        path: "/communities",
+        element: <Communities />,
+      },
+      {
+        path: "/communities/:slug",
+        element: <CommunityDetails />,
       },
     ],
   },

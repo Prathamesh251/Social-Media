@@ -1,0 +1,496 @@
+[
+  {
+    "id": "table.Community",
+    "label": "Create table \"Community\"",
+    "summary": "Creates table \"Community\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Community"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Community\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Community\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Community\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Community\"",
+        "sql": "CREATE TABLE \"public\".\"Community\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"creatorId\" int4 NOT NULL,\n  \"description\" text DEFAULT '' NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  \"slug\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Community\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Community\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Community\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.CommunityMember",
+    "label": "Create table \"CommunityMember\"",
+    "summary": "Creates table \"CommunityMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CommunityMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CommunityMember\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CommunityMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CommunityMember\"",
+        "sql": "CREATE TABLE \"public\".\"CommunityMember\" (\n  \"communityId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"joinedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"role\" text DEFAULT 'MEMBER' NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CommunityMember\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMember\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CommunityMember\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.Community.Community_slug_key",
+    "label": "Add unique constraint on \"Community\" (slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Community_slug_key",
+        "table": "Community"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Community_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Community_slug_key",
+          "public",
+          "\"public\".\"Community\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Community_slug_key\" on \"Community\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Community_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"Community\" ADD CONSTRAINT \"Community_slug_key\" UNIQUE (\"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Community_slug_key\" exists on (slug)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Community_slug_key",
+          "public",
+          "\"public\".\"Community\"",
+          "u",
+          "[\"slug\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.CommunityMember.CommunityMember_communityId_userId_key",
+    "label": "Add unique constraint on \"CommunityMember\" (communityId, userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "CommunityMember_communityId_userId_key",
+        "table": "CommunityMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CommunityMember_communityId_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMember_communityId_userId_key",
+          "public",
+          "\"public\".\"CommunityMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"CommunityMember_communityId_userId_key\" on \"CommunityMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"CommunityMember_communityId_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityMember\" ADD CONSTRAINT \"CommunityMember_communityId_userId_key\" UNIQUE (\"communityId\", \"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"CommunityMember_communityId_userId_key\" exists on (communityId, userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "CommunityMember_communityId_userId_key",
+          "public",
+          "\"public\".\"CommunityMember\"",
+          "u",
+          "[\"communityId\",\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Community.Community_creatorId_idx_3a77d800",
+    "label": "Create index \"Community_creatorId_idx_3a77d800\" on \"Community\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Community_creatorId_idx_3a77d800",
+        "table": "Community"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Community_creatorId_idx_3a77d800\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Community_creatorId_idx_3a77d800\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Community_creatorId_idx_3a77d800\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Community_creatorId_idx_3a77d800\"",
+        "sql": "CREATE INDEX \"Community_creatorId_idx_3a77d800\" ON \"public\".\"Community\" (\"creatorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Community_creatorId_idx_3a77d800\" exists on \"Community\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Community_creatorId_idx_3a77d800\"",
+          "i",
+          "I",
+          "\"public\".\"Community\"",
+          "btree",
+          "[\"creatorId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityMember.CommunityMember_communityId_idx_e2c72225",
+    "label": "Create index \"CommunityMember_communityId_idx_e2c72225\" on \"CommunityMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityMember_communityId_idx_e2c72225",
+        "table": "CommunityMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityMember_communityId_idx_e2c72225\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMember_communityId_idx_e2c72225\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"CommunityMember_communityId_idx_e2c72225\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityMember_communityId_idx_e2c72225\"",
+        "sql": "CREATE INDEX \"CommunityMember_communityId_idx_e2c72225\" ON \"public\".\"CommunityMember\" (\"communityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityMember_communityId_idx_e2c72225\" exists on \"CommunityMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMember_communityId_idx_e2c72225\"",
+          "i",
+          "I",
+          "\"public\".\"CommunityMember\"",
+          "btree",
+          "[\"communityId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityMember.CommunityMember_userId_idx_a489d58a",
+    "label": "Create index \"CommunityMember_userId_idx_a489d58a\" on \"CommunityMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityMember_userId_idx_a489d58a",
+        "table": "CommunityMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityMember_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMember_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"CommunityMember_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityMember_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"CommunityMember_userId_idx_a489d58a\" ON \"public\".\"CommunityMember\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityMember_userId_idx_a489d58a\" exists on \"CommunityMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMember_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"CommunityMember\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Community.Community_creatorId_fkey",
+    "label": "Add foreign key \"Community_creatorId_fkey\" on \"Community\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Community_creatorId_fkey",
+        "table": "Community"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Community_creatorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Community_creatorId_fkey",
+          "public",
+          "\"public\".\"Community\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Community_creatorId_fkey\" on \"Community\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Community_creatorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Community\"\nADD CONSTRAINT \"Community_creatorId_fkey\"\nFOREIGN KEY (\"creatorId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Community_creatorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Community_creatorId_fkey",
+          "public",
+          "\"public\".\"Community\"",
+          "f",
+          "[\"creatorId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityMember.CommunityMember_communityId_fkey",
+    "label": "Add foreign key \"CommunityMember_communityId_fkey\" on \"CommunityMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityMember_communityId_fkey",
+        "table": "CommunityMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityMember_communityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMember_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CommunityMember_communityId_fkey\" on \"CommunityMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityMember_communityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityMember\"\nADD CONSTRAINT \"CommunityMember_communityId_fkey\"\nFOREIGN KEY (\"communityId\")\nREFERENCES \"public\".\"Community\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityMember_communityId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CommunityMember_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityMember\"",
+          "f",
+          "[\"communityId\"]",
+          "\"public\".\"Community\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityMember.CommunityMember_userId_fkey",
+    "label": "Add foreign key \"CommunityMember_userId_fkey\" on \"CommunityMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityMember_userId_fkey",
+        "table": "CommunityMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityMember_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMember_userId_fkey",
+          "public",
+          "\"public\".\"CommunityMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CommunityMember_userId_fkey\" on \"CommunityMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityMember_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityMember\"\nADD CONSTRAINT \"CommunityMember_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityMember_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CommunityMember_userId_fkey",
+          "public",
+          "\"public\".\"CommunityMember\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

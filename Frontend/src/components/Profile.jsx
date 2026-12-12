@@ -59,6 +59,10 @@ const Profile = () => {
     loading: false,
   });
   const listDialogRef = useRef(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [pendingAvatarUrl, setPendingAvatarUrl] = useState(null);
+  const [avatarZoom, setAvatarZoom] = useState(1);
+  const [savingAvatar, setSavingAvatar] = useState(false);
 
   const targetUsername = routeUsername || currentUser?.username;
 
@@ -209,11 +213,6 @@ const Profile = () => {
   const closeConnectionsModal = () => {
     setListModal((prev) => ({ ...prev, open: false }));
   };
-
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [pendingAvatarUrl, setPendingAvatarUrl] = useState(null);
-  const [avatarZoom, setAvatarZoom] = useState(1);
-  const [savingAvatar, setSavingAvatar] = useState(false);
 
   const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0];

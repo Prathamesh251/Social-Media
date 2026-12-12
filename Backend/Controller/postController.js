@@ -43,6 +43,15 @@ const formatPost = (post, currentUserId = null) => {
     body: post.body,
     imageUrl: post.imageUrl ?? null,
     mediaUrls: Array.isArray(post.mediaUrls) ? post.mediaUrls : [],
+    isPinned: Boolean(post.isPinned),
+    communityId: post.communityId ?? null,
+    community: post.community
+      ? {
+          id: post.community.id,
+          name: post.community.name,
+          slug: post.community.slug,
+        }
+      : null,
     userId: post.userId ?? null,
     author: post.user
       ? {
@@ -74,6 +83,7 @@ const fetchFullPostById = (id) =>
   db.orm.public.Post.where({ id })
     .include("comments")
     .include("user")
+    .include("community")
     .include("postReactions")
     .include("bookmarks")
     .first();
@@ -99,8 +109,14 @@ export const getPosts = async (req, res, next) => {
 
     let query = db.orm.public.Post.include("comments")
       .include("user")
+      .include("community")
       .include("postReactions")
       .include("bookmarks");
+
+    const communityId = req.query.communityId ? Number(req.query.communityId) : null;
+    if (communityId && Number.isInteger(communityId) && communityId > 0) {
+      query = query.where({ communityId });
+    }
 
     if (cursor !== null) {
       query = query.where((p) => p.id.lt(cursor));
@@ -183,13 +199,30 @@ export const getPost = async (req, res, next) => {
 
 export const createPost = async (req, res, next) => {
   try {
-    const { title, body, tags, reactions, views, imageUrl, mediaUrls } = req.body;
+    const { title, body, tags, reactions, views, imageUrl, mediaUrls, communityId } = req.body;
+
+    if (communityId) {
+      const community = await db.orm.public.Community.where({
+        id: communityId,
+      }).first();
+      if (!community) {
+        throw new AppError("Community not found", 404);
+      }
+      const member = await db.orm.public.CommunityMember.where({
+        communityId,
+        userId: req.user.id,
+      }).first();
+      if (!member) {
+        throw new AppError("Join this community before posting in it", 403);
+      }
+    }
 
     const created = await db.orm.public.Post.create({
       title,
       body,
       imageUrl: imageUrl || null,
       mediaUrls: Array.isArray(mediaUrls) ? mediaUrls : [],
+      communityId: communityId || null,
       userId: req.user.id,
       tags: Array.isArray(tags) ? tags : [],
       likes: reactions?.likes ?? 0,

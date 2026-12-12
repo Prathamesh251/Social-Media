@@ -1,6 +1,7 @@
 import rateLimit from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import redis from "../config/redis.js";
+import env from "../config/env.js";
 
 function createStore(prefix) {
     return new RedisStore({
@@ -11,10 +12,10 @@ function createStore(prefix) {
 
 export const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 200,
+    limit: env.nodeEnv === "production" ? 200 : 1000,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    store: createStore("rl:api:"),
+    store: createStore("rl:api:v2:"),
     message: { message: "Too many requests, please try again later." },
 });
 

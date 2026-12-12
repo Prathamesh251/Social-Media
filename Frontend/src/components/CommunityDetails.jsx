@@ -1,0 +1,482 @@
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useParams } from "react-router-dom";
+import { FiUsers, FiShield, FiFlag, FiTrash2, FiPlus } from "react-icons/fi";
+import { COMMUNITIES_API_URL, REPORTS_API_URL } from "../config/env.js";
+import { uiActions } from "../store/uiSlice";
+import Post from "./Post.jsx";
+
+export default function CommunityDetails() {
+  const { slug } = useParams();
+  const dispatch = useDispatch();
+  const { user: currentUser, isAuthenticated } = useSelector(
+    (state) => state.auth
+  );
+
+  const [community, setCommunity] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [tab, setTab] = useState("posts"); // posts | members | reports
+  const [loading, setLoading] = useState(true);
+
+  const isMod =
+    community?.myRole === "ADMIN" || community?.myRole === "MODERATOR";
+  const isAdmin = community?.myRole === "ADMIN";
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [cRes, pRes, mRes] = await Promise.all([
+        fetch(`${COMMUNITIES_API_URL}/${slug}`, { credentials: "include" }),
+        fetch(`${COMMUNITIES_API_URL}/${slug}/posts`, {
+          credentials: "include",
+        }),
+        fetch(`${COMMUNITIES_API_URL}/${slug}/members`, {
+          credentials: "include",
+        }),
+      ]);
+      const cData = cRes.ok ? await cRes.json() : null;
+      const pData = pRes.ok ? await pRes.json() : null;
+      const mData = mRes.ok ? await mRes.json() : null;
+
+      if (cData?.community) setCommunity(cData.community);
+      if (pData?.posts) setPosts(pData.posts);
+      if (mData?.members) setMembers(mData.members);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [slug, isAuthenticated]);
+
+  useEffect(() => {
+    if (!isMod || tab !== "reports") return;
+    fetch(`${REPORTS_API_URL}/community/${slug}`, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.reports) setReports(data.reports);
+      })
+      .catch(() => {});
+  }, [isMod, tab, slug]);
+
+  const toggleJoin = async () => {
+    if (!isAuthenticated) {
+      dispatch(uiActions.openAuthModal("login"));
+      return;
+    }
+    const method = community.isMember ? "DELETE" : "POST";
+    const action = community.isMember ? "leave" : "join";
+    try {
+      const res = await fetch(`${COMMUNITIES_API_URL}/${slug}/${action}`, {
+        method,
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Action failed");
+      setCommunity((prev) => ({
+        ...prev,
+        isMember: data.isMember,
+        myRole: data.myRole,
+        memberCount: data.memberCount,
+      }));
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    }
+  };
+
+  const handlePin = async (postId) => {
+    try {
+      const res = await fetch(
+        `${COMMUNITIES_API_URL}/${slug}/posts/${postId}/pin`,
+        { method: "PATCH", credentials: "include" }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setPosts((prev) =>
+        prev
+          .map((p) =>
+            p.id === postId ? { ...p, isPinned: data.isPinned } : p
+          )
+          .sort((a, b) => Number(b.isPinned) - Number(a.isPinned))
+      );
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    }
+  };
+
+  const handleModDeletePost = async (postId) => {
+    try {
+      const res = await fetch(
+        `${COMMUNITIES_API_URL}/${slug}/posts/${postId}`,
+        { method: "DELETE", credentials: "include" }
+      );
+      if (!res.ok) throw new Error("Failed to remove post");
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      dispatch(
+        uiActions.addToast({ message: "Post removed", type: "success" })
+      );
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    }
+  };
+
+  const handleRoleChange = async (userId, role) => {
+    try {
+      const res = await fetch(
+        `${COMMUNITIES_API_URL}/${slug}/members/${userId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ role }),
+        }
+      );
+      if (!res.ok) throw new Error("Failed to update role");
+      setMembers((prev) =>
+        prev.map((m) => (m.user?.id === userId ? { ...m, role } : m))
+      );
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    }
+  };
+
+  const handleRemoveMember = async (userId) => {
+    try {
+      const res = await fetch(
+        `${COMMUNITIES_API_URL}/${slug}/members/${userId}`,
+        { method: "DELETE", credentials: "include" }
+      );
+      if (!res.ok) throw new Error("Failed to remove member");
+      setMembers((prev) => prev.filter((m) => m.user?.id !== userId));
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    }
+  };
+
+  const handleReportAction = async (reportId, status, action = "NONE") => {
+    try {
+      const res = await fetch(`${REPORTS_API_URL}/${reportId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status, action }),
+      });
+      if (!res.ok) throw new Error("Failed to update report");
+      setReports((prev) =>
+        prev.map((r) => (r.id === reportId ? { ...r, status } : r))
+      );
+      if (action === "REMOVE_CONTENT") {
+        loadData();
+      }
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="container py-5 text-center text-secondary small">
+        Loading community...
+      </div>
+    );
+  }
+
+  if (!community) {
+    return (
+      <div className="container py-5 text-center text-secondary">
+        Community not found.
+      </div>
+    );
+  }
+
+  return (
+    <div className="container py-3" style={{ maxWidth: 820 }}>
+      <div className="surface-card overflow-hidden mb-4">
+        <div
+          style={{
+            height: 76,
+            background:
+              "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%)",
+            borderBottom: "1px solid var(--app-border)",
+          }}
+        />
+        <div className="p-3 p-md-4">
+          <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div className="d-flex align-items-start gap-3">
+              <div
+                className="avatar-circle avatar-circle-lg flex-shrink-0"
+                style={{ marginTop: -36, border: "3px solid var(--app-surface)" }}
+              >
+                {community.name?.slice(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                  <h4 className="fw-bold mb-0">{community.name}</h4>
+                  <span className="tag-pill">c/{community.slug}</span>
+                  {community.myRole && (
+                    <span className="badge rounded-pill bg-primary-subtle text-primary">
+                      {community.myRole}
+                    </span>
+                  )}
+                </div>
+                {community.description && (
+                  <p className="small text-secondary mb-2 mt-1">
+                    {community.description}
+                  </p>
+                )}
+                <div className="small text-secondary d-flex align-items-center gap-2">
+                  <FiUsers size={14} />
+                  <span>{community.memberCount} members</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="d-flex gap-2">
+              {community.isMember && (
+                <Link
+                  to={`/create-post?communityId=${community.id}`}
+                  className="btn btn-accent btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                >
+                  <FiPlus size={14} />
+                  <span>New Post</span>
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={toggleJoin}
+                className={`btn btn-sm rounded-pill px-3 ${
+                  community.isMember ? "btn-outline-danger" : "btn-accent"
+                }`}
+              >
+                {community.isMember ? "Leave" : "Join"}
+              </button>
+            </div>
+          </div>
+
+          <div className="d-flex gap-2 mt-3 pt-3 border-top">
+            <button
+              type="button"
+              className={`btn btn-sm rounded-pill px-3 ${
+                tab === "posts" ? "btn-accent" : "btn-outline-secondary"
+              }`}
+              onClick={() => setTab("posts")}
+            >
+              Posts ({posts.length})
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm rounded-pill px-3 ${
+                tab === "members" ? "btn-accent" : "btn-outline-secondary"
+              }`}
+              onClick={() => setTab("members")}
+            >
+              Members ({members.length})
+            </button>
+            {isMod && (
+              <button
+                type="button"
+                className={`btn btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 ${
+                  tab === "reports" ? "btn-accent" : "btn-outline-secondary"
+                }`}
+                onClick={() => setTab("reports")}
+              >
+                <FiFlag size={13} />
+                <span>Mod Queue</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {tab === "posts" && (
+        <div className="d-flex flex-column gap-3">
+          {posts.length === 0 ? (
+            <div className="surface-card p-5 text-center text-secondary small">
+              No posts in this community yet.
+            </div>
+          ) : (
+            posts.map((post) => (
+              <div key={post.id} className="d-flex flex-column gap-2">
+                {(post.isPinned || isMod) && (
+                  <div className="d-flex justify-content-between align-items-center px-2">
+                    <div>
+                      {post.isPinned && (
+                        <span className="badge rounded-pill bg-warning text-dark px-2 py-1">
+                          Pinned Post
+                        </span>
+                      )}
+                    </div>
+                    {isMod && (
+                      <div className="d-flex gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1"
+                          onClick={() => handlePin(post.id)}
+                        >
+                          {post.isPinned ? "Unpin" : "Pin"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger btn-sm rounded-pill px-3 py-1"
+                          onClick={() => handleModDeletePost(post.id)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <Post post={post} />
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {tab === "members" && (
+        <div className="surface-card p-3 p-md-4 d-flex flex-column gap-2">
+          {members.map((m) => {
+            const initials = (m.user?.name || m.user?.username || "U")
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase();
+            return (
+              <div
+                key={m.id}
+                className="p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3"
+                style={{ backgroundColor: "var(--app-surface-muted)" }}
+              >
+                <div className="d-flex align-items-center gap-3">
+                  {m.user?.avatarUrl ? (
+                    <img
+                      src={m.user.avatarUrl}
+                      alt={m.user.name}
+                      className="rounded-circle object-fit-cover"
+                      style={{ width: 38, height: 38 }}
+                    />
+                  ) : (
+                    <span className="avatar-circle avatar-circle-sm">
+                      {initials}
+                    </span>
+                  )}
+                  <div className="small">
+                    <div className="d-flex align-items-center gap-2">
+                      <Link
+                        to={`/profile/${m.user?.username}`}
+                        className="fw-semibold text-decoration-none text-body"
+                      >
+                        {m.user?.name}
+                      </Link>
+                      <span
+                        className={`badge rounded-pill ${
+                          m.role === "ADMIN"
+                            ? "bg-primary-subtle text-primary"
+                            : m.role === "MODERATOR"
+                              ? "bg-warning-subtle text-warning"
+                              : "bg-secondary-subtle text-secondary"
+                        }`}
+                        style={{ fontSize: "0.7rem" }}
+                      >
+                        {m.role}
+                      </span>
+                    </div>
+                    <div className="text-secondary" style={{ fontSize: "0.78rem" }}>
+                      @{m.user?.username}
+                    </div>
+                  </div>
+                </div>
+                {m.user?.id !== currentUser?.id && m.role !== "ADMIN" && (
+                  <div className="d-flex gap-2">
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary rounded-pill px-3"
+                        onClick={() =>
+                          handleRoleChange(
+                            m.user.id,
+                            m.role === "MODERATOR" ? "MEMBER" : "MODERATOR"
+                          )
+                        }
+                      >
+                        <FiShield size={13} className="me-1" />
+                        {m.role === "MODERATOR" ? "Demote" : "Make Mod"}
+                      </button>
+                    )}
+                    {isMod && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger rounded-circle d-flex align-items-center justify-content-center"
+                        style={{ width: 32, height: 32 }}
+                        title="Remove member"
+                        onClick={() => handleRemoveMember(m.user.id)}
+                      >
+                        <FiTrash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === "reports" && isMod && (
+        <div className="surface-card p-3 d-flex flex-column gap-2">
+          {reports.length === 0 ? (
+            <div className="text-center text-secondary small py-4">
+              No reports in this community.
+            </div>
+          ) : (
+            reports.map((r) => (
+              <div key={r.id} className="p-3 rounded border">
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <span className="badge bg-secondary">{r.status}</span>
+                  <span className="text-secondary small">
+                    Reported by @{r.reporter?.username || "user"}
+                  </span>
+                </div>
+                <div className="small fw-semibold mb-1">Reason: {r.reason}</div>
+                {r.post && (
+                  <div className="small text-secondary mb-2">
+                    Post: &ldquo;{r.post.title}&rdquo;
+                  </div>
+                )}
+                {r.comment && (
+                  <div className="small text-secondary mb-2">
+                    Comment: &ldquo;{r.comment.body}&rdquo;
+                  </div>
+                )}
+                {r.status === "PENDING" && (
+                  <div className="d-flex gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger"
+                      onClick={() =>
+                        handleReportAction(r.id, "RESOLVED", "REMOVE_CONTENT")
+                      }
+                    >
+                      Remove Content
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      onClick={() => handleReportAction(r.id, "DISMISSED")}
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

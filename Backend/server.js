@@ -12,6 +12,8 @@ import userRouter from "./router/userRouter.js";
 import uploadRouter from "./router/uploadRouter.js";
 import notificationRouter from "./router/notificationRouter.js";
 import messageRouter from "./router/messageRouter.js";
+import communityRouter from "./router/communityRouter.js";
+import reportRouter from "./router/reportRouter.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 import { connectRedis } from "./config/redis.js";
 import { apiLimiter, authLimiter } from "./middleware/ratelimiter.js";
@@ -49,6 +51,8 @@ app.use("/api/users", userRouter);
 app.use("/api/upload", uploadRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/conversations", messageRouter);
+app.use("/api/communities", communityRouter);
+app.use("/api/reports", reportRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

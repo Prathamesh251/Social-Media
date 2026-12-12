@@ -34,10 +34,10 @@ const PostList = () => {
         : feedFilter;
 
   useEffect(() => {
-    if (!hasFetched && !fetching) {
+    if (!hasFetched && !fetching && !error) {
       dispatch(fetchPosts());
     }
-  }, [dispatch, hasFetched, fetching]);
+  }, [dispatch, hasFetched, fetching, error]);
 
   useEffect(() => {
     if (!hasFetched) return;
