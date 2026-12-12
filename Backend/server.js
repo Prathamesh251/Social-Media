@@ -1,7 +1,9 @@
 import http from "node:http";
 import express from "express";
 import cookieParser from "cookie-parser";
+import pinoHttp from "pino-http";
 import env from "./config/env.js";
+import logger from "./config/logger.js";
 import { initSocket } from "./config/socket.js";
 import authRouter from "./router/authRouter.js";
 import healthRouter from "./router/healthRouter.js";
@@ -34,6 +36,7 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(pinoHttp({ logger }));
 
 app.use("/api", apiLimiter);
 app.use("/api/auth/login", authLimiter);
