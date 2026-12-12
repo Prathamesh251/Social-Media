@@ -10,7 +10,7 @@ const ALLOWED_MIME_TYPES = [
   "video/quicktime",
 ];
 
-const MAX_FILE_SIZE_BYTES = 300 * 1024 * 1024; // 300 MB (videos up to 300 MB; images checked in router)
+const MAX_FILE_SIZE_BYTES = 80 * 1024 * 1024; // 80 MB max (videos up to 80 MB; images/avatars checked in router)
 
 const storage = multer.memoryStorage();
 
@@ -19,7 +19,9 @@ function fileFilter(_req, file, cb) {
     cb(null, true);
   } else {
     cb(
-      new Error("Invalid file type. Only JPEG, PNG, WebP, and GIF are allowed."),
+      new Error(
+        "Invalid file type. Only JPEG, PNG, WebP, GIF images and MP4, WebM, MOV videos are allowed."
+      ),
       false
     );
   }

@@ -20,6 +20,8 @@ export function uploadToCloudinary(fileBuffer, folder = "social-media") {
         resolve({
           url: result.secure_url,
           publicId: result.public_id,
+          resourceType: result.resource_type,
+          duration: result.duration ?? null,
         });
       }
     );

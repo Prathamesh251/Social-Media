@@ -218,11 +218,34 @@ const Profile = () => {
   const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
+    const MAX_AVATAR_BYTES = 3 * 1024 * 1024; // 3 MB
+    if (!file.type.startsWith("image/")) {
+      dispatch(
+        uiActions.addToast({
+          message: "Profile picture must be an image file.",
+          type: "error",
+        })
+      );
+      event.target.value = "";
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      dispatch(
+        uiActions.addToast({
+          message: "Profile picture must be 3 MB or smaller.",
+          type: "error",
+        })
+      );
+      event.target.value = "";
+      return;
+    }
+
     setUploadingAvatar(true);
     try {
       const formData = new FormData();
       formData.append("image", file);
-      const uploadRes = await fetch(UPLOAD_API_URL, {
+      const uploadRes = await fetch(`${UPLOAD_API_URL}/avatar`, {
         method: "POST",
         credentials: "include",
         body: formData,

@@ -15,6 +15,22 @@ const parseTags = (raw) =>
     )
   );
 
+const getVideoDuration = (file) =>
+  new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    const objectUrl = URL.createObjectURL(file);
+    video.preload = "metadata";
+    video.onloadedmetadata = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(video.duration);
+    };
+    video.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error(`Could not read video metadata for "${file.name}".`));
+    };
+    video.src = objectUrl;
+  });
+
 const CreatePost = () => {
   const { postId } = useParams();
   const isEditing = Boolean(postId);
@@ -53,20 +69,29 @@ const CreatePost = () => {
     const files = Array.from(event.target.files || []);
     if (files.length === 0) return;
 
-    const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
-    const MAX_VIDEO_PART_BYTES = 95 * 1024 * 1024; // Stay under Cloudinary's 100 MB limit
+    const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
+    const MAX_VIDEO_BYTES = 80 * 1024 * 1024; // 80 MB
+    const MAX_VIDEO_SECONDS = 60; // 60 sec
 
     setUploadingImage(true);
     try {
       const uploadQueue = [];
       for (const file of files) {
         if (file.type.startsWith("image/") && file.size > MAX_IMAGE_BYTES) {
-          throw new Error(`"${file.name}" exceeds the 25 MB image limit.`);
+          throw new Error(`"${file.name}" exceeds the 8 MB image limit.`);
         }
-        if (file.type.startsWith("video/") && file.size > MAX_VIDEO_PART_BYTES) {
-          throw new Error(
-            `"${file.name}" exceeds the 95 MB video limit. Please compress or trim it under 95 MB.`
-          );
+        if (file.type.startsWith("video/")) {
+          if (file.size > MAX_VIDEO_BYTES) {
+            throw new Error(
+              `"${file.name}" exceeds the 80 MB video limit. Please compress or trim it under 80 MB.`
+            );
+          }
+          const duration = await getVideoDuration(file);
+          if (duration > MAX_VIDEO_SECONDS) {
+            throw new Error(
+              `"${file.name}" is ${Math.ceil(duration)}s long. Videos must be 60 seconds or shorter.`
+            );
+          }
         }
         uploadQueue.push(file);
       }
