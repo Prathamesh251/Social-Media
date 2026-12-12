@@ -13,6 +13,7 @@ export const updateProfileSchema = z
       .trim()
       .max(300, "Bio must be at most 300 characters")
       .optional(),
+    avatarUrl: z.string().url().nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",

@@ -36,6 +36,7 @@ const formatPost = (post, currentUserId = null) => {
     id: post.id,
     title: post.title,
     body: post.body,
+    imageUrl: post.imageUrl ?? null,
     userId: post.userId ?? null,
     author: post.user
       ? {
@@ -167,11 +168,12 @@ export const getPost = async (req, res, next) => {
 
 export const createPost = async (req, res, next) => {
   try {
-    const { title, body, tags, reactions, views } = req.body;
+    const { title, body, tags, reactions, views, imageUrl } = req.body;
 
     const created = await db.orm.public.Post.create({
       title,
       body,
+      imageUrl: imageUrl || null,
       userId: req.user.id,
       tags: Array.isArray(tags) ? tags : [],
       likes: reactions?.likes ?? 0,

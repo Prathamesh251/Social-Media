@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
-import { FiArrowLeft, FiHash, FiSend, FiSave } from "react-icons/fi";
+import { FiArrowLeft, FiHash, FiSend, FiSave, FiImage } from "react-icons/fi";
 import { createPost, updatePost } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
+import { UPLOAD_API_URL } from "../config/env.js";
 
 const parseTags = (raw) =>
   Array.from(
     new Set(
-      raw
-        .split(/[\s,]+/)
-        .map((t) => t.replace(/^#/, "").trim().toLowerCase())
-        .filter(Boolean)
+      (raw.match(/#([a-zA-Z0-9_]+)/g) || []).map((t) =>
+        t.slice(1).toLowerCase()
+      )
     )
   );
 
@@ -36,11 +36,48 @@ const CreatePost = () => {
   const [body, setBody] = useState(
     isEditing && existingPost ? existingPost.body || "" : ""
   );
-  const [tagsText, setTagsText] = useState(
-    isEditing && existingPost ? (existingPost.tags || []).join(" ") : ""
+  const [imageUrl, setImageUrl] = useState(
+    isEditing && existingPost ? existingPost.imageUrl || "" : ""
   );
+  const [uploadingImage, setUploadingImage] = useState(false);
 
-  const previewTags = parseTags(tagsText);
+  const previewTags = parseTags(body);
+
+  const handleImageChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const res = await fetch(UPLOAD_API_URL, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "Image upload failed");
+      }
+      setImageUrl(data.url);
+      dispatch(
+        uiActions.addToast({
+          message: "Image uploaded!",
+          type: "success",
+        })
+      );
+    } catch (err) {
+      dispatch(
+        uiActions.addToast({
+          message: err.message || "Image upload failed",
+          type: "error",
+        })
+      );
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -49,7 +86,7 @@ const CreatePost = () => {
       return;
     }
 
-    const tags = parseTags(tagsText);
+    const tags = parseTags(body);
 
     try {
       if (isEditing) {
@@ -75,6 +112,7 @@ const CreatePost = () => {
           createPost({
             title: title.trim(),
             body: body.trim(),
+            imageUrl: imageUrl || null,
             tags,
             userId: currentUser?.id || 1,
             reactions: { likes: 0, dislikes: 0 },
@@ -174,30 +212,13 @@ const CreatePost = () => {
               name="body"
               rows={5}
               className="form-control"
-              placeholder="What's on your mind?"
-              required
-              minLength={10}
+              placeholder="What's on your mind? Use #tags inline (e.g. #react #design)"
+              required={!imageUrl}
+              minLength={imageUrl ? undefined : 1}
               maxLength={2000}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-            />
-            <div className="field-error-msg">
-              Please write at least 10 characters.
-            </div>
-          </div>
-
-          <div className="mb-4">
-            <label htmlFor="post-tags" className="form-label fw-medium">
-              Tags
-            </label>
-            <input
-              id="post-tags"
-              type="text"
-              name="tags"
-              className="form-control"
-              placeholder="react design productivity (space or comma separated)"
-              value={tagsText}
-              onChange={(e) => setTagsText(e.target.value)}
+              style={{ border: "none", boxShadow: "none", paddingLeft: 0, resize: "none" }}
             />
             {previewTags.length > 0 && (
               <div className="d-flex flex-wrap gap-2 mt-2">
@@ -211,7 +232,50 @@ const CreatePost = () => {
             )}
           </div>
 
-          <div className="d-flex justify-content-end gap-2">
+          {uploadingImage && (
+            <div className="small text-secondary mb-3">
+              Uploading image...
+            </div>
+          )}
+
+          {imageUrl && (
+            <div className="mb-3 position-relative d-inline-block">
+              <img
+                src={imageUrl}
+                alt="Post preview"
+                className="rounded-3 border"
+                style={{ maxHeight: 260, width: "100%", objectFit: "cover" }}
+              />
+              <button
+                type="button"
+                className="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 rounded-pill px-2"
+                onClick={() => setImageUrl("")}
+              >
+                Remove
+              </button>
+            </div>
+          )}
+
+          <input
+            id="post-image"
+            type="file"
+            accept="image/*"
+            className="d-none"
+            onChange={handleImageChange}
+            disabled={uploadingImage}
+          />
+
+          <div className="d-flex justify-content-between align-items-center pt-3 border-top">
+            <label
+              htmlFor="post-image"
+              className="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2 mb-0"
+              style={{ cursor: uploadingImage ? "not-allowed" : "pointer" }}
+            >
+              <FiImage size={15} />
+              <span>{imageUrl ? "Change image" : "Add image"}</span>
+            </label>
+
+            <div className="d-flex gap-2">
             <button
               type="button"
               className="btn btn-outline-secondary rounded-pill px-4"
@@ -236,6 +300,7 @@ const CreatePost = () => {
                     : "Publish Post"}
               </span>
             </button>
+            </div>
           </div>
         </form>
       </div>

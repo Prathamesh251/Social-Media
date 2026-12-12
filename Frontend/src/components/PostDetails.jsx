@@ -326,6 +326,14 @@ const PostDetails = () => {
         <p className="fs-6 mb-4" style={{ lineHeight: 1.7 }}>
           {post.body}
         </p>
+        {post.imageUrl && (
+          <img
+            src={post.imageUrl}
+            alt={post.title}
+            className="img-fluid rounded-3 mb-4 border"
+            style={{ maxHeight: 460, width: "100%", objectFit: "cover" }}
+          />
+        )}
 
         {tags.length > 0 && (
           <div className="d-flex flex-wrap gap-2 mb-4">

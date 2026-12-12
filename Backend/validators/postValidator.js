@@ -5,25 +5,33 @@ const reactionsSchema = z.object({
   dislikes: z.number().int().min(0).default(0),
 });
 
-export const createPostSchema = z.object({
-  title: z
-    .string({ required_error: "Title is required" })
-    .trim()
-    .min(3, "Title must be at least 3 characters")
-    .max(140, "Title must be at most 140 characters"),
-  body: z
-    .string({ required_error: "Body is required" })
-    .trim()
-    .min(10, "Body must be at least 10 characters")
-    .max(2000, "Body must be at most 2000 characters"),
-  userId: z.union([z.string(), z.number()]).optional(),
-  tags: z.array(z.string().trim().min(1)).optional(),
-  reactions: reactionsSchema.optional(),
-  views: z.number().int().min(0).optional(),
-});
+export const createPostSchema = z
+  .object({
+    title: z
+      .string({ required_error: "Title is required" })
+      .trim()
+      .min(3, "Title must be at least 3 characters")
+      .max(140, "Title must be at most 140 characters"),
+    body: z
+      .string()
+      .trim()
+      .max(2000, "Body must be at most 2000 characters")
+      .optional()
+      .default(""),
+    userId: z.union([z.string(), z.number()]).optional(),
+    imageUrl: z.string().url().nullable().optional(),
+    tags: z.array(z.string().trim().min(1)).optional(),
+    reactions: reactionsSchema.optional(),
+    views: z.number().int().min(0).optional(),
+  })
+  .refine((data) => Boolean(data.imageUrl) || (data.body && data.body.length >= 1), {
+    message: "Description is required when no image is uploaded",
+    path: ["body"],
+  });
 
 export const updatePostSchema = z
   .object({
+    imageUrl: z.string().url().nullable().optional(),
     title: z
       .string()
       .trim()

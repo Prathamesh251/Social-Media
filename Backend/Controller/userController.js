@@ -12,6 +12,7 @@ const sanitizePublicUser = (user) => ({
   name: user.name,
   username: user.username,
   bio: user.bio ?? "",
+  avatarUrl: user.avatarUrl ?? null,
   createdAt: user.createdAt,
 });
 
@@ -81,6 +82,7 @@ export const updateMyProfile = async (req, res, next) => {
     const updates = {};
     if (req.body.name !== undefined) updates.name = req.body.name;
     if (req.body.bio !== undefined) updates.bio = req.body.bio;
+    if (req.body.avatarUrl !== undefined) updates.avatarUrl = req.body.avatarUrl;
 
     await db.orm.public.User.where({ id: req.user.id }).update(updates);
 

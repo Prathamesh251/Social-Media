@@ -16,7 +16,11 @@ import {
 import { updateUserProfile } from "../store/AuthSlice";
 import { deleteComment } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
-import { USERS_API_URL, NOTIFICATIONS_API_URL } from "../config/env";
+import {
+  USERS_API_URL,
+  NOTIFICATIONS_API_URL,
+  UPLOAD_API_URL,
+} from "../config/env";
 import Post from "./Post";
 import WelcomeMessage from "./WelcomeMessage";
 import LoadingSpinner from "./LoadingSpinner";
@@ -206,6 +210,77 @@ const Profile = () => {
     setListModal((prev) => ({ ...prev, open: false }));
   };
 
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [pendingAvatarUrl, setPendingAvatarUrl] = useState(null);
+  const [avatarZoom, setAvatarZoom] = useState(1);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const uploadRes = await fetch(UPLOAD_API_URL, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok) {
+        throw new Error(uploadData.message || "Avatar upload failed");
+      }
+      setPendingAvatarUrl(uploadData.url);
+      setAvatarZoom(1);
+    } catch (err) {
+      dispatch(
+        uiActions.addToast({
+          message: err.message || "Could not upload profile picture",
+          type: "error",
+        })
+      );
+    } finally {
+      setUploadingAvatar(false);
+      event.target.value = "";
+    }
+  };
+
+  const handleSaveAvatar = async () => {
+    if (!pendingAvatarUrl) return;
+    setSavingAvatar(true);
+    try {
+      const updateRes = await fetch(`${USERS_API_URL}/me`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ avatarUrl: pendingAvatarUrl }),
+      });
+      if (!updateRes.ok) {
+        throw new Error("Failed to save profile picture");
+      }
+      setProfileData((prev) =>
+        prev ? { ...prev, avatarUrl: pendingAvatarUrl } : prev
+      );
+      setPendingAvatarUrl(null);
+      dispatch(
+        uiActions.addToast({
+          message: "Profile picture updated!",
+          type: "success",
+        })
+      );
+    } catch (err) {
+      dispatch(
+        uiActions.addToast({
+          message: err.message || "Could not save profile picture",
+          type: "error",
+        })
+      );
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
+
   const handleDeleteActivityComment = async (postId, commentId) => {
     try {
       await dispatch(deleteComment({ postId, commentId })).unwrap();
@@ -368,8 +443,110 @@ const Profile = () => {
             </button>
           </div>
           <div className="col-4 d-flex justify-content-center">
-            <span className="avatar-circle avatar-circle-lg">{initials}</span>
+            <div className="position-relative d-inline-block">
+              {profileData?.avatarUrl ? (
+                <img
+                  src={profileData.avatarUrl}
+                  alt={profileData?.name || profileData?.username || "Profile"}
+                  className="rounded-circle border border-2 border-white object-fit-cover"
+                  style={{ width: 80, height: 80 }}
+                />
+              ) : (
+                <span className="avatar-circle avatar-circle-lg">
+                  {initials}
+                </span>
+              )}
+              {isOwnProfile && (
+                <>
+                  <input
+                    id="avatar-upload"
+                    type="file"
+                    accept="image/*"
+                    className="d-none"
+                    onChange={handleAvatarChange}
+                    disabled={uploadingAvatar}
+                  />
+                  <label
+                    htmlFor="avatar-upload"
+                    className="btn btn-sm btn-light rounded-circle position-absolute bottom-0 end-0 shadow-sm d-flex align-items-center justify-content-center"
+                    style={{
+                      width: 28,
+                      height: 28,
+                      cursor: uploadingAvatar ? "wait" : "pointer",
+                      fontSize: "0.75rem",
+                    }}
+                    title="Change profile picture"
+                  >
+                    📷
+                  </label>
+                </>
+              )}
+            </div>
           </div>
+
+          {pendingAvatarUrl && (
+            <div className="col-12 mt-3">
+              <div className="p-3 rounded-3 bg-dark border border-secondary d-flex flex-column align-items-center gap-3">
+                <div className="small text-light fw-semibold">
+                  Profile Picture Preview
+                </div>
+                <div
+                  className="rounded-circle border border-2 border-white overflow-hidden"
+                  style={{ width: 96, height: 96 }}
+                >
+                  <img
+                    src={pendingAvatarUrl}
+                    alt="Avatar preview"
+                    className="w-100 h-100 object-fit-cover"
+                    style={{
+                      transform: `scale(${avatarZoom})`,
+                      transition: "transform 0.1s ease-out",
+                    }}
+                  />
+                </div>
+                <div className="d-flex align-items-center gap-2 w-100" style={{ maxWidth: 240 }}>
+                  <span className="small text-secondary">Zoom</span>
+                  <input
+                    type="range"
+                    min="1"
+                    max="3"
+                    step="0.05"
+                    value={avatarZoom}
+                    onChange={(e) => setAvatarZoom(Number(e.target.value))}
+                    className="form-range mb-0"
+                  />
+                  <span className="small text-light" style={{ minWidth: 34 }}>
+                    {avatarZoom.toFixed(1)}x
+                  </span>
+                </div>
+                <div className="d-flex gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary rounded-pill px-3"
+                    onClick={handleSaveAvatar}
+                    disabled={savingAvatar}
+                  >
+                    {savingAvatar ? "Saving..." : "Save"}
+                  </button>
+                  <label
+                    htmlFor="avatar-upload"
+                    className="btn btn-sm btn-outline-light rounded-pill px-3 mb-0"
+                    style={{ cursor: "pointer" }}
+                  >
+                    Upload another
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                    onClick={() => setPendingAvatarUrl(null)}
+                    disabled={savingAvatar}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="col-4">
             <div className="h4 fw-bold mb-0 text-white">{totalLikes}</div>
             <div className="small" style={{ color: "#a1a1aa" }}>

@@ -252,6 +252,14 @@ const Post = ({ post }) => {
           <p className="mb-0 text-secondary" style={{ lineHeight: 1.65 }}>
             {post.body}
           </p>
+          {post.imageUrl && (
+            <img
+              src={post.imageUrl}
+              alt={post.title}
+              className="img-fluid rounded-3 mt-3 border"
+              style={{ maxHeight: 380, width: "100%", objectFit: "cover" }}
+            />
+          )}
         </Link>
 
         {/* Tags */}

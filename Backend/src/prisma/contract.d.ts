@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'c525c9ad0c4a764851a450e91cb74c0e20fc13363e49d896632eae8da47815f3'>;
+  StorageHashBase<'c85168dcc23fc265306515a9e828605c02a086273586bb9aeeb2a9e87171d62f'>;
 export type ExecutionHash =
   ExecutionHashBase<'91cf76281a0e392355d774666675172df1bc5c75505a7447d819f6baea5d1586'>;
 export type ProfileHash =
@@ -355,6 +355,7 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['Post']['createdAt'];
     dislikes: FieldOutputTypes['public']['Post']['dislikes'];
     id: FieldOutputTypes['public']['Post']['id'];
+    imageUrl: FieldOutputTypes['public']['Post']['imageUrl'];
     likes: FieldOutputTypes['public']['Post']['likes'];
     tags: FieldOutputTypes['public']['Post']['tags'];
     title: FieldOutputTypes['public']['Post']['title'];
@@ -390,6 +391,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'user';
   };
   export type public_User = {
+    avatarUrl: FieldOutputTypes['public']['User']['avatarUrl'];
     bio: FieldOutputTypes['public']['User']['bio'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
@@ -887,6 +889,12 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly imageUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly likes: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -1126,6 +1134,12 @@ type ContractBase = Omit<
             };
             readonly User: {
               columns: {
+                readonly avatarUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly bio: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1525,6 +1539,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly imageUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly likes: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1618,6 +1636,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly dislikes: { readonly column: 'dislikes' };
                 readonly id: { readonly column: 'id' };
+                readonly imageUrl: { readonly column: 'imageUrl' };
                 readonly likes: { readonly column: 'likes' };
                 readonly tags: { readonly column: 'tags' };
                 readonly title: { readonly column: 'title' };
@@ -1756,6 +1775,10 @@ type ContractBase = Omit<
           };
           readonly User: {
             readonly fields: {
+              readonly avatarUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly bio: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1899,6 +1922,7 @@ type ContractBase = Omit<
               readonly table: 'User';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly avatarUrl: { readonly column: 'avatarUrl' };
                 readonly bio: { readonly column: 'bio' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };

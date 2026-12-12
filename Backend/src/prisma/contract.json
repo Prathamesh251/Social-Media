@@ -539,6 +539,13 @@
                   "kind": "scalar"
                 }
               },
+              "imageUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "likes": {
                 "nullable": false,
                 "type": {
@@ -679,6 +686,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "imageUrl": {
+                  "column": "imageUrl"
                 },
                 "likes": {
                   "column": "likes"
@@ -909,6 +919,13 @@
           },
           "User": {
             "fields": {
+              "avatarUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "bio": {
                 "nullable": true,
                 "type": {
@@ -1111,6 +1128,9 @@
             },
             "storage": {
               "fields": {
+                "avatarUrl": {
+                  "column": "avatarUrl"
+                },
                 "bio": {
                   "column": "bio"
                 },
@@ -1723,6 +1743,11 @@
                   },
                   "nullable": false
                 },
+                "imageUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "likes": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -2031,6 +2056,11 @@
             },
             "User": {
               "columns": {
+                "avatarUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "bio": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2112,7 +2142,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c525c9ad0c4a764851a450e91cb74c0e20fc13363e49d896632eae8da47815f3"
+    "storageHash": "c85168dcc23fc265306515a9e828605c02a086273586bb9aeeb2a9e87171d62f"
   },
   "execution": {
     "executionHash": "91cf76281a0e392355d774666675172df1bc5c75505a7447d819f6baea5d1586",
