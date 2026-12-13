@@ -5,6 +5,7 @@ import { FiUsers, FiShield, FiFlag, FiTrash2, FiPlus } from "react-icons/fi";
 import { COMMUNITIES_API_URL, REPORTS_API_URL } from "../config/env.js";
 import { uiActions } from "../store/uiSlice";
 import Post from "./Post.jsx";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 
 export default function CommunityDetails() {
   const { slug } = useParams();
@@ -19,6 +20,23 @@ export default function CommunityDetails() {
   const [reports, setReports] = useState([]);
   const [tab, setTab] = useState("posts"); // posts | members | reports
   const [loading, setLoading] = useState(true);
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: "",
+    message: "",
+    confirmLabel: "Confirm",
+    onConfirm: null,
+  });
+
+  const askConfirm = ({ title, message, confirmLabel, onConfirm }) => {
+    setConfirmState({
+      open: true,
+      title,
+      message,
+      confirmLabel,
+      onConfirm,
+    });
+  };
 
   const isMod =
     community?.myRole === "ADMIN" || community?.myRole === "MODERATOR";
@@ -253,7 +271,19 @@ export default function CommunityDetails() {
               )}
               <button
                 type="button"
-                onClick={toggleJoin}
+                onClick={() => {
+                  if (community.isMember) {
+                    askConfirm({
+                      title: `Leave c/${community.slug}?`,
+                      message:
+                        "You will no longer be able to post in this community until you rejoin.",
+                      confirmLabel: "Leave Community",
+                      onConfirm: toggleJoin,
+                    });
+                  } else {
+                    toggleJoin();
+                  }
+                }}
                 className={`btn btn-sm rounded-pill px-3 ${
                   community.isMember ? "btn-outline-danger" : "btn-accent"
                 }`}
@@ -333,7 +363,14 @@ export default function CommunityDetails() {
                         <button
                           type="button"
                           className="btn btn-outline-danger btn-sm rounded-pill px-3 py-1"
-                          onClick={() => handleModDeletePost(post.id)}
+                          onClick={() =>
+                            askConfirm({
+                              title: "Remove this post?",
+                              message: `"${post.title}" will be permanently deleted from c/${community.slug}.`,
+                              confirmLabel: "Remove Post",
+                              onConfirm: () => handleModDeletePost(post.id),
+                            })
+                          }
                         >
                           Remove
                         </button>
@@ -425,7 +462,14 @@ export default function CommunityDetails() {
                         className="btn btn-sm btn-outline-danger rounded-circle d-flex align-items-center justify-content-center"
                         style={{ width: 32, height: 32 }}
                         title="Remove member"
-                        onClick={() => handleRemoveMember(m.user.id)}
+                        onClick={() =>
+                          askConfirm({
+                            title: `Remove @${m.user?.username}?`,
+                            message: `They will be kicked from c/${community.slug}.`,
+                            confirmLabel: "Kick Member",
+                            onConfirm: () => handleRemoveMember(m.user.id),
+                          })
+                        }
                       >
                         <FiTrash2 size={14} />
                       </button>
@@ -470,7 +514,18 @@ export default function CommunityDetails() {
                       type="button"
                       className="btn btn-sm btn-danger"
                       onClick={() =>
-                        handleReportAction(r.id, "RESOLVED", "REMOVE_CONTENT")
+                        askConfirm({
+                          title: "Remove reported content?",
+                          message:
+                            "This will permanently delete the reported post or comment and resolve the report.",
+                          confirmLabel: "Remove Content",
+                          onConfirm: () =>
+                            handleReportAction(
+                              r.id,
+                              "RESOLVED",
+                              "REMOVE_CONTENT"
+                            ),
+                        })
                       }
                     >
                       Remove Content
@@ -489,6 +544,19 @@ export default function CommunityDetails() {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmLabel={confirmState.confirmLabel}
+        onConfirm={async () => {
+          const fn = confirmState.onConfirm;
+          setConfirmState((prev) => ({ ...prev, open: false }));
+          if (fn) await fn();
+        }}
+        onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

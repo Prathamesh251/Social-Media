@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { FiUsers, FiPlus } from "react-icons/fi";
 import { COMMUNITIES_API_URL } from "../config/env.js";
 import { uiActions } from "../store/uiSlice";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 
 export default function Communities() {
   const dispatch = useDispatch();
@@ -14,6 +15,7 @@ export default function Communities() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [creating, setCreating] = useState(false);
+  const [leaveTarget, setLeaveTarget] = useState(null);
 
   const fetchCommunities = () => {
     setLoading(true);
@@ -205,7 +207,13 @@ export default function Communities() {
                 </Link>
                 <button
                   type="button"
-                  onClick={() => toggleJoin(c)}
+                  onClick={() => {
+                    if (c.isMember) {
+                      setLeaveTarget(c);
+                    } else {
+                      toggleJoin(c);
+                    }
+                  }}
                   className={`btn btn-sm rounded-pill px-3 ${
                     c.isMember ? "btn-outline-danger" : "btn-accent"
                   }`}
@@ -217,6 +225,19 @@ export default function Communities() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(leaveTarget)}
+        title={`Leave c/${leaveTarget?.slug}?`}
+        message="You will no longer be able to post in this community until you rejoin."
+        confirmLabel="Leave Community"
+        onConfirm={async () => {
+          const target = leaveTarget;
+          setLeaveTarget(null);
+          if (target) await toggleJoin(target);
+        }}
+        onCancel={() => setLeaveTarget(null)}
+      />
     </div>
   );
 }

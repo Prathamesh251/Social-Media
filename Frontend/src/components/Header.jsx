@@ -19,6 +19,7 @@ import { postActions } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import { logoutUser } from "../store/AuthSlice";
 import { USERS_API_URL } from "../config/env";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 
 const RECENT_SEARCHES_KEY = "pulse_recent_searches";
 
@@ -38,6 +39,7 @@ const Header = ({ onToggleSidebar }) => {
   const searchQuery = useSelector((state) => state.posts.searchQuery);
   const posts = useSelector((state) => state.posts.posts);
   const theme = useSelector((state) => state.ui.theme);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const user = useSelector((state) => state.auth.user);
 
   const [focused, setFocused] = useState(false);
@@ -191,6 +193,7 @@ const Header = ({ onToggleSidebar }) => {
     .toUpperCase();
 
   return (
+    <>
     <header className="AppHeader px-3 py-2">
       <div className="d-flex align-items-center justify-content-between gap-2 gap-md-3">
         {/* Left: Mobile menu button + Enhanced Search */}
@@ -416,15 +419,7 @@ const Header = ({ onToggleSidebar }) => {
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm rounded-circle p-2 d-inline-flex align-items-center"
-                onClick={async () => {
-                  await dispatch(logoutUser());
-                  dispatch(
-                    uiActions.addToast({
-                      message: "Signed out.",
-                      type: "success",
-                    })
-                  );
-                }}
+                onClick={() => setLogoutConfirmOpen(true)}
                 aria-label="Sign out"
                 title="Sign out"
               >
@@ -452,6 +447,24 @@ const Header = ({ onToggleSidebar }) => {
         </div>
       </div>
     </header>
+    <ConfirmDialog
+      open={logoutConfirmOpen}
+      title="Sign out?"
+      message="Are you sure you want to sign out of your account?"
+      confirmLabel="Sign out"
+      onConfirm={async () => {
+        setLogoutConfirmOpen(false);
+        await dispatch(logoutUser());
+        dispatch(
+          uiActions.addToast({
+            message: "Signed out.",
+            type: "success",
+          })
+        );
+      }}
+      onCancel={() => setLogoutConfirmOpen(false)}
+    />
+    </>
   );
 };
 
