@@ -2,51 +2,68 @@
 
 :root,
 [data-bs-theme="light"] {
-  --app-bg: #e5e5e8;
-  --app-bg-gradient: radial-gradient(circle at 15% 10%, #f5f5f7 0%, #dcdce0 55%, #cfcfd4 100%);
-  --app-surface: rgba(255, 255, 255, 0.78);
-  --app-surface-solid: #f4f4f6;
-  --app-surface-dark: #111113;
-  --app-surface-muted: rgba(0, 0, 0, 0.05);
-  --app-glass: rgba(255, 255, 255, 0.62);
-  --app-border: rgba(17, 17, 19, 0.09);
-  --app-text: #111113;
-  --app-text-muted: #636369;
-  --app-pill-bg: #111113;
+  --app-bg: #a9bbd3;
+  --app-bg-gradient:
+    radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px),
+    radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.88) 0%, transparent 45%),
+    radial-gradient(circle at 82% 88%, rgba(51, 65, 85, 0.24) 0%, transparent 52%),
+    linear-gradient(145deg, #c8d5e6 0%, #9eb2cd 52%, #b7c6db 100%);
+  --app-bg-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+  --app-surface: rgba(255, 255, 255, 0.44);
+  --app-surface-solid: #eef2f7;
+  --app-surface-dark: #11131a;
+  --app-surface-muted: rgba(15, 23, 42, 0.055);
+  --app-glass: rgba(248, 250, 252, 0.38);
+  --app-border: rgba(255, 255, 255, 0.72);
+  --app-border-subtle: rgba(15, 23, 42, 0.08);
+  --app-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --app-text: #0f172a;
+  --app-text-muted: #475569;
+  --app-pill-bg: #0f172a;
   --app-pill-text: #ffffff;
-  --app-pill-hover: #27272a;
-  --app-accent-glow: linear-gradient(135deg, #f3a6c8 0%, #c4b5fd 50%, #93c5fd 100%);
+  --app-pill-hover: #1e293b;
+  --app-accent: #475569;
+  --app-accent-glow: linear-gradient(135deg, #1e293b 0%, #334155 100%);
   --app-danger: #dc2626;
   --app-success: #16a34a;
-  --app-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
-  --app-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.11);
+  --app-shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
+  --app-shadow-hover: 0 22px 52px rgba(15, 23, 42, 0.15);
 }
 
 [data-bs-theme="dark"] {
-  --app-bg: #09090b;
-  --app-bg-gradient: radial-gradient(circle at 20% 0%, #1c1c20 0%, #0d0d0f 55%, #060608 100%);
-  --app-surface: rgba(22, 22, 25, 0.8);
-  --app-surface-solid: #141417;
-  --app-surface-dark: #000000;
-  --app-surface-muted: rgba(255, 255, 255, 0.07);
-  --app-glass: rgba(24, 24, 28, 0.68);
-  --app-border: rgba(255, 255, 255, 0.1);
-  --app-text: #f4f4f5;
-  --app-text-muted: #9ca3af;
+  --app-bg: #0b0d12;
+  --app-bg-gradient:
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    radial-gradient(circle at 18% 10%, rgba(255, 255, 255, 0.085) 0%, transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(148, 163, 184, 0.065) 0%, transparent 48%),
+    linear-gradient(145deg, #0d1016 0%, #151a24 52%, #090b10 100%);
+  --app-bg-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+  --app-surface: rgba(255, 255, 255, 0.055);
+  --app-surface-solid: #161923;
+  --app-surface-dark: #0e1017;
+  --app-surface-muted: rgba(255, 255, 255, 0.06);
+  --app-glass: rgba(255, 255, 255, 0.045);
+  --app-border: rgba(255, 255, 255, 0.14);
+  --app-border-subtle: rgba(255, 255, 255, 0.08);
+  --app-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --app-text: #f3f4f8;
+  --app-text-muted: #9aa2b3;
   --app-pill-bg: #ffffff;
-  --app-pill-text: #09090b;
-  --app-pill-hover: #e4e4e7;
-  --app-accent-glow: linear-gradient(135deg, #f472b6 0%, #a78bfa 50%, #60a5fa 100%);
+  --app-pill-text: #0b0d14;
+  --app-pill-hover: #e5e7eb;
+  --app-accent: #cbd5e1;
+  --app-accent-glow: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%);
   --app-danger: #f87171;
   --app-success: #4ade80;
-  --app-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
-  --app-shadow-hover: 0 18px 44px rgba(0, 0, 0, 0.65);
+  --app-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  --app-shadow-hover: 0 22px 54px rgba(0, 0, 0, 0.65);
 }
 
 html,
 body {
   background: var(--app-bg);
   background-image: var(--app-bg-gradient);
+  background-size: var(--app-bg-size);
   background-attachment: fixed;
   color: var(--app-text);
   min-height: 100%;
@@ -64,9 +81,10 @@ body {
   width: 268px;
   flex-shrink: 0;
   background: var(--app-glass);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   border-right: 1px solid var(--app-border);
+  box-shadow: var(--app-glass-highlight);
   position: sticky;
   top: 0;
   height: 100vh;
@@ -83,9 +101,9 @@ body {
 .AppMain {
   flex: 1;
   width: 100%;
-  max-width: 760px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 5.5rem;
+  padding: 1.5rem 1.5rem 5.5rem;
 }
 
 /* Sticky Frosted Header */
@@ -94,9 +112,10 @@ body {
   top: 0;
   z-index: 1010;
   background: var(--app-glass);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   border-bottom: 1px solid var(--app-border);
+  box-shadow: var(--app-glass-highlight);
 }
 
 /* Sidebar Nav Links */
@@ -188,15 +207,15 @@ body {
   transform: translateY(-2px);
 }
 
-/* Bento & Frosted Cards */
+/* Bento & Frosted Glass Cards */
 .surface-card {
   background: var(--app-surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   border: 1px solid var(--app-border);
   border-radius: 26px;
-  box-shadow: var(--app-shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  box-shadow: var(--app-shadow), var(--app-glass-highlight);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
 }
 
 .post-card:hover {
@@ -299,13 +318,13 @@ body {
 .action-btn.liked {
   color: #ffffff;
   background: #111113;
-  box-shadow: 0 0 16px rgba(244, 114, 182, 0.45);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
 }
 
 [data-bs-theme="dark"] .action-btn.liked {
   color: #09090b;
   background: #ffffff;
-  box-shadow: 0 0 18px rgba(244, 114, 182, 0.55);
+  box-shadow: 0 6px 16px rgba(255, 255, 255, 0.18);
 }
 
 .action-btn.disliked {
@@ -337,15 +356,18 @@ body {
 
 .btn-iridescent {
   background: var(--app-accent-glow);
-  border: none;
-  color: #09090b;
+  border: 1px solid var(--app-border);
+  color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.35);
+  box-shadow: var(--app-shadow);
+}
+
+[data-bs-theme="dark"] .btn-iridescent {
+  color: #09090b;
 }
 
 .btn-iridescent:hover {
-  filter: brightness(1.04);
-  color: #09090b;
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
@@ -576,4 +598,196 @@ button:not(.border-0) {
 
 .carousel-nav-btn:active {
   transform: translateY(-50%) scale(0.92) !important;
+}
+
+/* Aesthetic Entrance & Glass Animations */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.surface-card {
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: var(--app-shadow), var(--app-glass-highlight);
+}
+
+/* Soft Frosted Feed Cards (Blended Glass) */
+.feed-card-tint-0,
+.feed-card-tint-1,
+.feed-card-tint-2,
+.feed-card-tint-3 {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.48), rgba(241, 245, 249, 0.28));
+  border-color: var(--app-border);
+}
+
+[data-bs-theme="dark"] .feed-card-tint-0 {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.035));
+}
+[data-bs-theme="dark"] .feed-card-tint-1 {
+  background: linear-gradient(145deg, rgba(226, 232, 240, 0.07), rgba(148, 163, 184, 0.03));
+}
+[data-bs-theme="dark"] .feed-card-tint-2 {
+  background: linear-gradient(145deg, rgba(203, 213, 225, 0.065), rgba(255, 255, 255, 0.03));
+}
+[data-bs-theme="dark"] .feed-card-tint-3 {
+  background: linear-gradient(145deg, rgba(241, 245, 249, 0.07), rgba(255, 255, 255, 0.035));
+}
+
+.post-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--app-shadow-hover), var(--app-glass-highlight);
+}
+
+/* Discovery Recommendation Tiles */
+.rec-tile {
+  border-radius: 22px;
+  padding: 1rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.82rem;
+  background: var(--app-surface);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-glass-highlight);
+  color: var(--app-text);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, box-shadow 0.22s ease;
+}
+.rec-tile:hover {
+  transform: translateY(-3px) scale(1.02);
+  background: var(--app-surface-muted);
+  box-shadow: var(--app-shadow-hover), var(--app-glass-highlight);
+}
+.rec-tile-0,
+.rec-tile-1,
+.rec-tile-2,
+.rec-tile-3 {
+  color: var(--app-text);
+}
+
+/* Chat Workspace UI (Inspired by Image 2) */
+.chat-workspace {
+  height: calc(100vh - 130px);
+  min-height: 540px;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: var(--app-shadow), var(--app-glass-highlight);
+}
+
+.chat-conv-item {
+  border-radius: 16px !important;
+  border: 1px solid transparent !important;
+  margin-bottom: 4px;
+  background: transparent;
+  color: var(--app-text);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.chat-conv-item:hover {
+  background: var(--app-surface-muted);
+}
+
+.chat-conv-item.active {
+  background: rgba(99, 102, 241, 0.16) !important;
+  border-color: rgba(99, 102, 241, 0.32) !important;
+  color: var(--app-text) !important;
+}
+
+.chat-bubble-mine {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: #ffffff;
+  border-radius: 20px 20px 6px 20px;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.28);
+}
+
+.chat-bubble-theirs {
+  background: var(--app-surface-muted);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
+  border-radius: 20px 20px 20px 6px;
+}
+
+.chat-detail-action {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--app-surface-muted);
+  border: 1px solid var(--app-border);
+  color: var(--app-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s ease;
+}
+.chat-detail-action:hover {
+  background: rgba(99, 102, 241, 0.16);
+  color: var(--app-accent);
+  transform: translateY(-2px);
+}
+
+/* Community Frosted Glass Bento Stat Cards (Blended Theme) */
+.bento-stat-card {
+  border-radius: 22px;
+  padding: 1.05rem;
+  background: var(--app-surface);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow), var(--app-glass-highlight);
+  color: var(--app-text);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+  height: 100%;
+}
+.bento-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--app-shadow-hover), var(--app-glass-highlight);
+}
+
+.bento-amber {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+}
+.bento-coral {
+  background: linear-gradient(145deg, rgba(226, 232, 240, 0.08), rgba(148, 163, 184, 0.03));
+}
+.bento-violet {
+  background: linear-gradient(145deg, rgba(203, 213, 225, 0.08), rgba(255, 255, 255, 0.03));
+}
+.bento-emerald {
+  background: linear-gradient(145deg, rgba(241, 245, 249, 0.08), rgba(255, 255, 255, 0.03));
+}
+.bento-sky {
+  background: linear-gradient(145deg, rgba(148, 163, 184, 0.09), rgba(255, 255, 255, 0.03));
+}
+
+[data-bs-theme="light"] .bento-amber,
+[data-bs-theme="light"] .bento-coral,
+[data-bs-theme="light"] .bento-violet,
+[data-bs-theme="light"] .bento-emerald,
+[data-bs-theme="light"] .bento-sky {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.42), rgba(226, 232, 240, 0.26));
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+[data-bs-theme="light"] .community-banner-strip {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.08) 0%, rgba(100, 116, 139, 0.03) 100%) !important;
 }

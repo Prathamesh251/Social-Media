@@ -88,12 +88,14 @@ export default function Communities() {
   };
 
   return (
-    <div className="container py-3" style={{ maxWidth: 820 }}>
-      <div className="d-flex justify-content-between align-items-center mb-3">
+    <div className="container-fluid py-2 animate-fade-up">
+      <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
-          <h4 className="fw-bold mb-0">Communities</h4>
+          <h4 className="fw-bold mb-0" style={{ letterSpacing: "-0.02em" }}>
+            Communities
+          </h4>
           <p className="text-secondary small mb-0">
-            Join topic-based groups and discussions.
+            Join vibrant groups, track discussions, and build together.
           </p>
         </div>
         {isAuthenticated && (
@@ -161,73 +163,77 @@ export default function Communities() {
           No communities yet. Create the first one!
         </div>
       ) : (
-        <div className="d-flex flex-column gap-3">
-          {communities.map((c) => (
-            <div
-              key={c.id}
-              className="surface-card p-3 p-md-4 d-flex justify-content-between align-items-center gap-3"
-            >
-              <div className="d-flex align-items-start gap-3">
-                {c.avatarUrl ? (
-                  <img
-                    src={c.avatarUrl}
-                    alt={c.name}
-                    className="rounded-circle object-fit-cover flex-shrink-0"
-                    style={{ width: 42, height: 42 }}
-                  />
-                ) : (
-                  <div className="avatar-circle flex-shrink-0">
-                    {c.name?.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-                <div>
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <Link
-                      to={`/communities/${c.slug}`}
-                      className="text-decoration-none fw-bold fs-6 text-body"
+        <div className="row g-3">
+          {communities.map((c, idx) => (
+            <div key={c.id} className="col-12 col-md-6">
+              <div
+                className={`surface-card post-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between gap-3 feed-card-tint-${idx % 4}`}
+              >
+                <div className="d-flex align-items-start gap-3">
+                  {c.avatarUrl ? (
+                    <img
+                      src={c.avatarUrl}
+                      alt={c.name}
+                      className="rounded-4 object-fit-cover flex-shrink-0"
+                      style={{ width: 48, height: 48 }}
+                    />
+                  ) : (
+                    <div
+                      className="avatar-circle flex-shrink-0"
+                      style={{ width: 48, height: 48, borderRadius: 16 }}
                     >
-                      {c.name}
-                    </Link>
-                    {c.myRole && (
-                      <span className="badge rounded-pill bg-primary-subtle text-primary">
-                        {c.myRole}
-                      </span>
-                    )}
-                  </div>
-                  {c.description && (
-                    <p className="small text-secondary mb-1 mt-1">
-                      {c.description}
-                    </p>
+                      {c.name?.slice(0, 2).toUpperCase()}
+                    </div>
                   )}
-                  <div className="small text-secondary d-flex align-items-center gap-1 mt-1">
-                    <FiUsers size={13} />
-                    <span>{c.memberCount} members</span>
+                  <div className="min-w-0">
+                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                      <Link
+                        to={`/communities/${c.slug}`}
+                        className="text-decoration-none fw-bold fs-6 text-body"
+                      >
+                        {c.name}
+                      </Link>
+                      {c.myRole && (
+                        <span className="badge rounded-pill bg-primary-subtle text-primary">
+                          {c.myRole}
+                        </span>
+                      )}
+                    </div>
+                    {c.description && (
+                      <p className="small text-secondary mb-1 mt-1">
+                        {c.description}
+                      </p>
+                    )}
+                    <div className="small text-secondary d-flex align-items-center gap-1 mt-1">
+                      <FiUsers size={13} />
+                      <span>{c.memberCount} members</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="d-flex gap-2 flex-shrink-0">
-                <Link
-                  to={`/communities/${c.slug}`}
-                  className="btn btn-outline-secondary btn-sm rounded-pill px-3"
-                >
-                  Open
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (c.isMember) {
-                      setLeaveTarget(c);
-                    } else {
-                      toggleJoin(c);
-                    }
-                  }}
-                  className={`btn btn-sm rounded-pill px-3 ${
-                    c.isMember ? "btn-outline-danger" : "btn-accent"
-                  }`}
-                >
-                  {c.isMember ? "Leave" : "Join"}
-                </button>
+                <div className="d-flex justify-content-end gap-2 pt-2 border-top" style={{ borderColor: "var(--app-border)" }}>
+                  <Link
+                    to={`/communities/${c.slug}`}
+                    className="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                  >
+                    Open
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (c.isMember) {
+                        setLeaveTarget(c);
+                      } else {
+                        toggleJoin(c);
+                      }
+                    }}
+                    className={`btn btn-sm rounded-pill px-3 ${
+                      c.isMember ? "btn-outline-danger" : "btn-accent"
+                    }`}
+                  >
+                    {c.isMember ? "Leave" : "Join"}
+                  </button>
+                </div>
               </div>
             </div>
           ))}

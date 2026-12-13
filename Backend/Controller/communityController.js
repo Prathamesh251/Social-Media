@@ -301,6 +301,7 @@ export const getCommunityPosts = async (req, res, next) => {
                 id: p.user.id,
                 name: p.user.name,
                 username: p.user.username,
+                avatarUrl: p.user.avatarUrl ?? null,
               }
             : null,
           tags: p.tags ?? [],

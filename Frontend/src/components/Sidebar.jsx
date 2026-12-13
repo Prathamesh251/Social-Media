@@ -7,7 +7,6 @@ import {
   FiHome,
   FiBookmark,
   FiPlus,
-  FiUser,
   FiHash,
   FiStar,
   FiMessageCircle,
@@ -168,42 +167,6 @@ const Sidebar = ({ isOpen, onClose }) => {
           </NavLink>
 
           <NavLink
-            to="/saved"
-            onClick={() => handleNavClick("saved")}
-            className={({ isActive }) =>
-              `sidebar-link justify-content-between ${isActive ? "active" : ""}`
-            }
-          >
-            <span className="d-flex align-items-center gap-3">
-              <FiBookmark size={17} />
-              <span>Saved</span>
-            </span>
-            {savedCount > 0 && (
-              <span className="badge rounded-pill text-bg-secondary">
-                {savedCount}
-              </span>
-            )}
-          </NavLink>
-
-          <NavLink
-            to="/create-post"
-            onClick={() => onClose?.()}
-            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
-          >
-            <FiPlus size={17} />
-            <span>Create</span>
-          </NavLink>
-
-          <NavLink
-            to="/profile"
-            onClick={() => onClose?.()}
-            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
-          >
-            <FiUser size={17} />
-            <span>Profile</span>
-          </NavLink>
-
-          <NavLink
             to="/messages"
             onClick={() => onClose?.()}
             className={({ isActive }) =>
@@ -229,40 +192,78 @@ const Sidebar = ({ isOpen, onClose }) => {
             <FiUsers size={17} />
             <span>Communities</span>
           </NavLink>
+
+          <NavLink
+            to="/saved"
+            onClick={() => handleNavClick("saved")}
+            className={({ isActive }) =>
+              `sidebar-link justify-content-between ${isActive ? "active" : ""}`
+            }
+          >
+            <span className="d-flex align-items-center gap-3">
+              <FiBookmark size={17} />
+              <span>Saved</span>
+            </span>
+            {savedCount > 0 && (
+              <span className="badge rounded-pill text-bg-secondary">
+                {savedCount}
+              </span>
+            )}
+          </NavLink>
+
+          <NavLink
+            to="/create-post"
+            onClick={() => onClose?.()}
+            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+          >
+            <FiPlus size={17} />
+            <span>Create</span>
+          </NavLink>
         </nav>
 
         {/* Trending Topics */}
-        {trendingTags.length > 0 && (
-          <div className="mb-auto px-2">
-            <div
-              className="text-uppercase small fw-semibold text-secondary mb-2"
-              style={{ fontSize: "0.7rem", letterSpacing: "0.08em" }}
-            >
-              Trending
-            </div>
-            <div className="d-flex flex-wrap gap-2">
-              {trendingTags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => handleTagClick(tag)}
-                  className={`tag-pill ${selectedTag === tag ? "active" : ""}`}
-                >
-                  <FiHash size={11} />
-                  <span>{tag}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <div className="mb-auto px-2">
+          {trendingTags.length > 0 && (
+            <>
+              <div
+                className="text-uppercase small fw-semibold text-secondary mb-2"
+                style={{ fontSize: "0.7rem", letterSpacing: "0.08em" }}
+              >
+                Trending
+              </div>
+              <div className="d-flex flex-wrap gap-2">
+                {trendingTags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => handleTagClick(tag)}
+                    className={`tag-pill ${selectedTag === tag ? "active" : ""}`}
+                  >
+                    <FiHash size={11} />
+                    <span>{tag}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
 
-        {/* Current User Bento Pill */}
+        {/* Current User Profile Card pinned at bottom */}
         <Link
           to="/profile"
           onClick={() => onClose?.()}
           className="bento-dark-card d-flex align-items-center gap-2 p-2 px-3 text-decoration-none mt-3"
         >
-          <span className="avatar-circle avatar-circle-sm">{initials}</span>
+          {user?.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt={user.name}
+              className="rounded-circle object-fit-cover flex-shrink-0"
+              style={{ width: 34, height: 34, border: "1.5px solid rgba(255,255,255,0.25)" }}
+            />
+          ) : (
+            <span className="avatar-circle avatar-circle-sm">{initials}</span>
+          )}
           <div className="min-w-0">
             <div className="fw-semibold small text-truncate text-white">
               {user?.isAuthenticated ? user.name : "Guest Explorer"}

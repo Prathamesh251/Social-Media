@@ -18,6 +18,7 @@ const sanitizeUser = (user) => ({
   username: user.username,
   email: user.email,
   bio: user.bio ?? "",
+  avatarUrl: user.avatarUrl ?? null,
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
 });

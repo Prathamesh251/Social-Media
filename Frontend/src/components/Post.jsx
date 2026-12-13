@@ -39,7 +39,7 @@ const formatRelativeTime = (isoString) => {
   return `${days}d`;
 };
 
-const Post = ({ post }) => {
+const Post = ({ post, tintIndex = null, onPostUpdated, onPostDeleted }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -72,6 +72,7 @@ const Post = ({ post }) => {
     setConfirmOpen(false);
     try {
       await dispatch(deletePost(post.id)).unwrap();
+      onPostDeleted?.(post.id);
       dispatch(
         uiActions.addToast({
           message: "Post deleted.",
@@ -131,7 +132,8 @@ const Post = ({ post }) => {
       return;
     }
     try {
-      await dispatch(reactToPost({ id: post.id, type: "LIKE" })).unwrap();
+      const updated = await dispatch(reactToPost({ id: post.id, type: "LIKE" })).unwrap();
+      if (updated) onPostUpdated?.(updated);
     } catch {
       dispatch(
         uiActions.addToast({
@@ -148,7 +150,8 @@ const Post = ({ post }) => {
       return;
     }
     try {
-      await dispatch(reactToPost({ id: post.id, type: "DISLIKE" })).unwrap();
+      const updated = await dispatch(reactToPost({ id: post.id, type: "DISLIKE" })).unwrap();
+      if (updated) onPostUpdated?.(updated);
     } catch {
       dispatch(
         uiActions.addToast({
@@ -166,6 +169,7 @@ const Post = ({ post }) => {
     }
     try {
       const result = await dispatch(toggleBookmarkPost(post.id)).unwrap();
+      onPostUpdated?.({ ...post, bookmarked: result.bookmarked });
       dispatch(
         uiActions.addToast({
           message: result.bookmarked
@@ -186,11 +190,24 @@ const Post = ({ post }) => {
 
   return (
     <>
-      <article className="surface-card post-card p-3 p-md-4 mb-3">
+      <article
+        className={`surface-card post-card animate-fade-up p-3 p-md-4 mb-3 ${
+          tintIndex !== null ? `feed-card-tint-${tintIndex % 4}` : ""
+        }`}
+      >
         {/* Card Header: Author + Verified Badge + Actions */}
         <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
           <div className="d-flex align-items-center gap-2">
-            <span className="avatar-circle">{initials}</span>
+            {post.author?.avatarUrl ? (
+              <img
+                src={post.author.avatarUrl}
+                alt={authorName}
+                className="rounded-circle object-fit-cover flex-shrink-0"
+                style={{ width: 42, height: 42, border: "1.5px solid rgba(255,255,255,0.22)" }}
+              />
+            ) : (
+              <span className="avatar-circle">{initials}</span>
+            )}
             <div>
               <div className="d-flex align-items-center gap-1 flex-wrap">
                 {post.author?.username ? (

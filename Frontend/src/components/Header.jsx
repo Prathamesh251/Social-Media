@@ -8,7 +8,6 @@ import {
   FiX,
   FiSun,
   FiMoon,
-  FiPlus,
   FiLogOut,
   FiHash,
   FiUser,
@@ -392,14 +391,6 @@ const Header = ({ onToggleSidebar }) => {
             currentUser={user?.isAuthenticated ? user : null}
           />
 
-          <Link
-            to="/create-post"
-            className="btn btn-accent btn-sm rounded-pill px-3 d-none d-sm-inline-flex align-items-center gap-1"
-          >
-            <FiPlus size={15} />
-            <span>Create</span>
-          </Link>
-
           {user?.isAuthenticated ? (
             <div className="d-flex align-items-center gap-2 ms-1">
               <Link
@@ -411,7 +402,16 @@ const Header = ({ onToggleSidebar }) => {
                 }}
                 title="View profile"
               >
-                <span className="avatar-circle avatar-circle-sm">{initials}</span>
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    className="rounded-circle object-fit-cover"
+                    style={{ width: 32, height: 32 }}
+                  />
+                ) : (
+                  <span className="avatar-circle avatar-circle-sm">{initials}</span>
+                )}
                 <span className="d-none d-md-inline fw-semibold small pe-1">
                   @{user.username}
                 </span>

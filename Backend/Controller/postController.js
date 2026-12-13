@@ -58,6 +58,7 @@ const formatPost = (post, currentUserId = null) => {
           id: post.user.id,
           name: post.user.name,
           username: post.user.username,
+          avatarUrl: post.user.avatarUrl ?? null,
         }
       : null,
     tags: post.tags ?? [],

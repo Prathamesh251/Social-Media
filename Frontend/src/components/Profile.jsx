@@ -13,7 +13,7 @@ import {
   FiMessageSquare,
   FiHeart,
 } from "react-icons/fi";
-import { updateUserProfile } from "../store/AuthSlice";
+import { authActions, updateUserProfile } from "../store/AuthSlice";
 import { deleteComment } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
 import {
@@ -309,6 +309,7 @@ const Profile = () => {
       setProfileData((prev) =>
         prev ? { ...prev, avatarUrl: pendingAvatarUrl } : prev
       );
+      dispatch(authActions.updateProfile({ avatarUrl: pendingAvatarUrl }));
       setPendingAvatarUrl(null);
       dispatch(
         uiActions.addToast({
