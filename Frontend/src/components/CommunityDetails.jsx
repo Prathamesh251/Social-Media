@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
-import { FiUsers, FiShield, FiFlag, FiTrash2, FiPlus } from "react-icons/fi";
-import { COMMUNITIES_API_URL, REPORTS_API_URL } from "../config/env.js";
+import { FiUsers, FiShield, FiFlag, FiTrash2, FiPlus, FiEdit2 } from "react-icons/fi";
+import {
+  COMMUNITIES_API_URL,
+  REPORTS_API_URL,
+  UPLOAD_API_URL,
+} from "../config/env.js";
 import { uiActions } from "../store/uiSlice";
 import Post from "./Post.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
@@ -20,6 +24,12 @@ export default function CommunityDetails() {
   const [reports, setReports] = useState([]);
   const [tab, setTab] = useState("posts"); // posts | members | reports
   const [loading, setLoading] = useState(true);
+  const [editingCommunity, setEditingCommunity] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editAvatarUrl, setEditAvatarUrl] = useState("");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [savingCommunity, setSavingCommunity] = useState(false);
   const [confirmState, setConfirmState] = useState({
     open: false,
     title: "",
@@ -201,6 +211,63 @@ export default function CommunityDetails() {
     }
   };
 
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const res = await fetch(`${UPLOAD_API_URL}/avatar`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Avatar upload failed");
+      setEditAvatarUrl(data.url);
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleSaveCommunity = async (e) => {
+    e.preventDefault();
+    if (!editName.trim() || savingCommunity) return;
+    setSavingCommunity(true);
+    try {
+      const res = await fetch(`${COMMUNITIES_API_URL}/${slug}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: editName.trim(),
+          description: editDescription.trim(),
+          avatarUrl: editAvatarUrl || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to update community");
+      setCommunity((prev) => ({
+        ...prev,
+        name: data.community.name,
+        description: data.community.description,
+        avatarUrl: data.community.avatarUrl,
+      }));
+      setEditingCommunity(false);
+      dispatch(
+        uiActions.addToast({ message: "Community updated!", type: "success" })
+      );
+    } catch (err) {
+      dispatch(uiActions.addToast({ message: err.message, type: "error" }));
+    } finally {
+      setSavingCommunity(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="container py-5 text-center text-secondary small">
@@ -231,16 +298,29 @@ export default function CommunityDetails() {
         <div className="p-3 p-md-4">
           <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
             <div className="d-flex align-items-start gap-3">
-              <div
-                className="avatar-circle avatar-circle-lg flex-shrink-0"
-                style={{ marginTop: -36, border: "3px solid var(--app-surface)" }}
-              >
-                {community.name?.slice(0, 2).toUpperCase()}
-              </div>
+              {community.avatarUrl ? (
+                <img
+                  src={community.avatarUrl}
+                  alt={community.name}
+                  className="rounded-circle object-fit-cover flex-shrink-0"
+                  style={{
+                    width: 64,
+                    height: 64,
+                    marginTop: -36,
+                    border: "3px solid var(--app-surface)",
+                  }}
+                />
+              ) : (
+                <div
+                  className="avatar-circle avatar-circle-lg flex-shrink-0"
+                  style={{ marginTop: -36, border: "3px solid var(--app-surface)" }}
+                >
+                  {community.name?.slice(0, 2).toUpperCase()}
+                </div>
+              )}
               <div>
                 <div className="d-flex align-items-center gap-2 flex-wrap">
                   <h4 className="fw-bold mb-0">{community.name}</h4>
-                  <span className="tag-pill">c/{community.slug}</span>
                   {community.myRole && (
                     <span className="badge rounded-pill bg-primary-subtle text-primary">
                       {community.myRole}
@@ -260,6 +340,21 @@ export default function CommunityDetails() {
             </div>
 
             <div className="d-flex gap-2">
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                  onClick={() => {
+                    setEditName(community.name || "");
+                    setEditDescription(community.description || "");
+                    setEditAvatarUrl(community.avatarUrl || "");
+                    setEditingCommunity((prev) => !prev);
+                  }}
+                >
+                  <FiEdit2 size={13} />
+                  <span>Edit</span>
+                </button>
+              )}
               {community.isMember && (
                 <Link
                   to={`/create-post?communityId=${community.id}`}
@@ -292,6 +387,81 @@ export default function CommunityDetails() {
               </button>
             </div>
           </div>
+
+          {editingCommunity && isAdmin && (
+            <form
+              onSubmit={handleSaveCommunity}
+              className="mt-3 pt-3 border-top d-flex flex-column gap-3"
+            >
+              <div className="d-flex align-items-center gap-3">
+                {editAvatarUrl ? (
+                  <img
+                    src={editAvatarUrl}
+                    alt="Community avatar"
+                    className="rounded-circle object-fit-cover"
+                    style={{ width: 48, height: 48 }}
+                  />
+                ) : (
+                  <div className="avatar-circle">
+                    {editName?.slice(0, 2).toUpperCase() || "C"}
+                  </div>
+                )}
+                <div>
+                  <label
+                    htmlFor="community-avatar-input"
+                    className="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-0"
+                    style={{ cursor: uploadingAvatar ? "wait" : "pointer" }}
+                  >
+                    {uploadingAvatar ? "Uploading..." : "Change Community Picture"}
+                  </label>
+                  <input
+                    id="community-avatar-input"
+                    type="file"
+                    accept="image/*"
+                    className="d-none"
+                    onChange={handleAvatarUpload}
+                    disabled={uploadingAvatar}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="form-label small fw-medium">Community Name</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  required
+                  minLength={2}
+                />
+              </div>
+              <div>
+                <label className="form-label small fw-medium">Description</label>
+                <textarea
+                  className="form-control form-control-sm"
+                  rows={2}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                />
+              </div>
+              <div className="d-flex justify-content-end gap-2">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                  onClick={() => setEditingCommunity(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-sm btn-accent rounded-pill px-3"
+                  disabled={savingCommunity || uploadingAvatar}
+                >
+                  {savingCommunity ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          )}
 
           <div className="d-flex gap-2 mt-3 pt-3 border-top">
             <button

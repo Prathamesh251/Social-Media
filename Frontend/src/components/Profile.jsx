@@ -20,6 +20,7 @@ import {
   USERS_API_URL,
   NOTIFICATIONS_API_URL,
   UPLOAD_API_URL,
+  POSTS_API_URL,
 } from "../config/env";
 import Post from "./Post";
 import WelcomeMessage from "./WelcomeMessage";
@@ -63,6 +64,8 @@ const Profile = () => {
   const [pendingAvatarUrl, setPendingAvatarUrl] = useState(null);
   const [avatarZoom, setAvatarZoom] = useState(1);
   const [savingAvatar, setSavingAvatar] = useState(false);
+  const [avatarLightboxOpen, setAvatarLightboxOpen] = useState(false);
+  const [profilePosts, setProfilePosts] = useState(null);
 
   const targetUsername = routeUsername || currentUser?.username;
 
@@ -150,10 +153,32 @@ const Profile = () => {
 
   const displayedUserId = displayedUser?.id;
 
+  useEffect(() => {
+    if (!displayedUserId) {
+      setProfilePosts(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`${POSTS_API_URL}?userId=${displayedUserId}&limit=50`, {
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.posts) {
+          setProfilePosts(data.posts);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [displayedUserId]);
+
   const userPosts = useMemo(() => {
+    if (profilePosts) return profilePosts;
     if (!displayedUserId) return [];
     return posts.filter((p) => String(p.userId) === String(displayedUserId));
-  }, [posts, displayedUserId]);
+  }, [profilePosts, posts, displayedUserId]);
 
   const savedPosts = useMemo(
     () => posts.filter((p) => p.bookmarked),
@@ -471,7 +496,9 @@ const Profile = () => {
                   src={profileData.avatarUrl}
                   alt={profileData?.name || profileData?.username || "Profile"}
                   className="rounded-circle border border-2 border-white object-fit-cover"
-                  style={{ width: 80, height: 80 }}
+                  style={{ width: 80, height: 80, cursor: "pointer" }}
+                  onClick={() => setAvatarLightboxOpen(true)}
+                  title="Click to view profile picture"
                 />
               ) : (
                 <span className="avatar-circle avatar-circle-lg">
@@ -1043,6 +1070,34 @@ const Profile = () => {
           )}
         </div>
       </dialog>
+
+      {avatarLightboxOpen && profileData?.avatarUrl && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+          style={{ backgroundColor: "rgba(0,0,0,0.85)", zIndex: 1090 }}
+          onClick={() => setAvatarLightboxOpen(false)}
+        >
+          <div
+            className="position-relative p-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="btn btn-light btn-sm rounded-circle position-absolute top-0 end-0 m-2"
+              aria-label="Close"
+              onClick={() => setAvatarLightboxOpen(false)}
+            >
+              ×
+            </button>
+            <img
+              src={profileData.avatarUrl}
+              alt={profileData?.name || profileData?.username || "Profile"}
+              className="rounded-3 shadow-lg"
+              style={{ maxWidth: "90vw", maxHeight: "85vh", objectFit: "contain" }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

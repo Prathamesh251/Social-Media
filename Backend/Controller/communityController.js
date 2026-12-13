@@ -77,6 +77,7 @@ export const getCommunities = async (req, res, next) => {
           name: c.name,
           slug: c.slug,
           description: c.description,
+          avatarUrl: c.avatarUrl ?? null,
           creatorId: c.creatorId,
           createdAt: c.createdAt,
           memberCount: members.length,
@@ -144,6 +145,9 @@ export const updateCommunity = async (req, res, next) => {
     }
     if (typeof req.body.description === "string") {
       updates.description = req.body.description.trim();
+    }
+    if (req.body.avatarUrl !== undefined) {
+      updates.avatarUrl = req.body.avatarUrl;
     }
 
     const updated = await db.orm.public.Community.where({

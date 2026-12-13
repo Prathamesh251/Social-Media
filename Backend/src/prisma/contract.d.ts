@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'7956162b34e00ad04c51d52f706b8f70e192d120571d85a50a21ef0621426fa1'>;
+  StorageHashBase<'cb3da5383c8774fd315a96a480bb503778283bbba1018cc6b25a139d1960f84f'>;
 export type ExecutionHash =
   ExecutionHashBase<'91a86ccd30587c7a6899212f0d5cee5c851fcd8da8229dba1352ae1f9c6a740a'>;
 export type ProfileHash =
@@ -328,6 +328,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'notifications' | 'post' | 'reports' | 'user';
   };
   export type public_Community = {
+    avatarUrl: FieldOutputTypes['public']['Community']['avatarUrl'];
     createdAt: FieldOutputTypes['public']['Community']['createdAt'];
     creatorId: FieldOutputTypes['public']['Community']['creatorId'];
     description: FieldOutputTypes['public']['Community']['description'];
@@ -731,6 +732,12 @@ type ContractBase = Omit<
             };
             readonly Community: {
               columns: {
+                readonly avatarUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -2078,6 +2085,10 @@ type ContractBase = Omit<
           };
           readonly Community: {
             readonly fields: {
+              readonly avatarUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2160,6 +2171,7 @@ type ContractBase = Omit<
               readonly table: 'Community';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly avatarUrl: { readonly column: 'avatarUrl' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly creatorId: { readonly column: 'creatorId' };
                 readonly description: { readonly column: 'description' };

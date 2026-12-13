@@ -14,6 +14,7 @@ import {
   FiHash,
   FiCheck,
   FiFlag,
+  FiUsers,
 } from "react-icons/fi";
 import { REPORTS_API_URL } from "../config/env.js";
 import {
@@ -218,6 +219,19 @@ const Post = ({ post }) => {
                 <span className="text-secondary small ms-1">
                   {authorHandle} · {formatRelativeTime(post.createdAt)}
                 </span>
+                {post.community?.slug && (
+                  <Link
+                    to={`/communities/${post.community.slug}`}
+                    className="badge rounded-pill bg-primary-subtle text-primary text-decoration-none ms-1 d-inline-flex align-items-center gap-1 px-2 py-1"
+                    onClick={(e) => e.stopPropagation()}
+                    title={`Posted in ${post.community.name || post.community.slug}`}
+                  >
+                    <FiUsers size={11} />
+                    <span>
+                      Posted in {post.community.name || post.community.slug}
+                    </span>
+                  </Link>
+                )}
               </div>
             </div>
           </div>

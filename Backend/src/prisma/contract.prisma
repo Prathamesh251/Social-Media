@@ -168,6 +168,7 @@ model Community {
   name        String
   slug        String            @unique
   description String            @default("")
+  avatarUrl   String?
   creator     User              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   creatorId   Int
   members     CommunityMember[]

@@ -168,9 +168,18 @@ export default function Communities() {
               className="surface-card p-3 p-md-4 d-flex justify-content-between align-items-center gap-3"
             >
               <div className="d-flex align-items-start gap-3">
-                <div className="avatar-circle flex-shrink-0">
-                  {c.name?.slice(0, 2).toUpperCase()}
-                </div>
+                {c.avatarUrl ? (
+                  <img
+                    src={c.avatarUrl}
+                    alt={c.name}
+                    className="rounded-circle object-fit-cover flex-shrink-0"
+                    style={{ width: 42, height: 42 }}
+                  />
+                ) : (
+                  <div className="avatar-circle flex-shrink-0">
+                    {c.name?.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <div className="d-flex align-items-center gap-2 flex-wrap">
                     <Link
@@ -179,7 +188,6 @@ export default function Communities() {
                     >
                       {c.name}
                     </Link>
-                    <span className="tag-pill">c/{c.slug}</span>
                     {c.myRole && (
                       <span className="badge rounded-pill bg-primary-subtle text-primary">
                         {c.myRole}
@@ -228,7 +236,7 @@ export default function Communities() {
 
       <ConfirmDialog
         open={Boolean(leaveTarget)}
-        title={`Leave c/${leaveTarget?.slug}?`}
+        title={`Leave ${leaveTarget?.name || leaveTarget?.slug}?`}
         message="You will no longer be able to post in this community until you rejoin."
         confirmLabel="Leave Community"
         onConfirm={async () => {
