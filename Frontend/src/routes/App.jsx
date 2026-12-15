@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { NavLink, Outlet } from "react-router-dom";
-import { FiStar, FiBookmark, FiPlus, FiUser } from "react-icons/fi";
+import { FiHome, FiCompass, FiMessageCircle, FiPlus, FiUser } from "react-icons/fi";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
@@ -35,31 +35,37 @@ function App() {
         <Footer />
       </div>
 
-      {/* Floating Bottom Dock for Mobile (inspired by reference) */}
+      {/* Floating Bottom Dock for Mobile */}
       <nav className="mobile-dock d-lg-none" aria-label="Quick navigation">
         <NavLink
           to="/"
           end
           onClick={() => dispatch(postActions.setFeedFilter("all"))}
           className={({ isActive }) => `dock-btn ${isActive ? "active" : ""}`}
-          aria-label="Feed"
+          aria-label="Home Feed"
         >
-          <FiStar size={18} />
+          <FiHome size={18} />
         </NavLink>
         <NavLink
-          to="/saved"
-          onClick={() => dispatch(postActions.setFeedFilter("saved"))}
+          to="/communities"
           className={({ isActive }) => `dock-btn ${isActive ? "active" : ""}`}
-          aria-label="Saved posts"
+          aria-label="Explore Communities"
         >
-          <FiBookmark size={18} />
+          <FiCompass size={18} />
         </NavLink>
         <NavLink
           to="/create-post"
-          className={({ isActive }) => `dock-btn ${isActive ? "active" : ""}`}
-          aria-label="Create post"
+          className="dock-btn qonvo-create-btn"
+          aria-label="Create Qonvo"
         >
           <FiPlus size={20} />
+        </NavLink>
+        <NavLink
+          to="/messages"
+          className={({ isActive }) => `dock-btn ${isActive ? "active" : ""}`}
+          aria-label="Messages"
+        >
+          <FiMessageCircle size={18} />
         </NavLink>
         <NavLink
           to="/profile"

@@ -21,7 +21,7 @@ const WelcomeMessage = ({ hasFilters, onClearFilters }) => {
       <p className="text-secondary mb-4 mx-auto" style={{ maxWidth: "380px" }}>
         {hasFilters
           ? "Try adjusting your search query, tag filter, or feed tab."
-          : "Be the first to share something with the Pulse community."}
+          : "Be the first to start a conversation on Qonvo."}
       </p>
       {hasFilters ? (
         <button

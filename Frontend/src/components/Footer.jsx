@@ -4,9 +4,18 @@ const Footer = () => {
   return (
     <footer className="py-4 mt-auto border-top" style={{ borderColor: "var(--app-border)" }}>
       <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2 px-4">
-        <span className="small text-secondary">
-          © {new Date().getFullYear()} Pulse Social. Built with React &amp; Redux.
-        </span>
+        <div className="d-flex align-items-center gap-2 small text-secondary">
+          <img
+            src="/qonvo-app-icon.svg"
+            alt="Qonvo"
+            width={20}
+            height={20}
+            className="rounded-2"
+          />
+          <span>
+            © {new Date().getFullYear()} <strong className="text-body">Qonvo</strong>. Say more. Scroll less.
+          </span>
+        </div>
         <ul className="nav gap-3 small">
           <li className="nav-item">
             <Link to="/" className="text-decoration-none text-secondary">

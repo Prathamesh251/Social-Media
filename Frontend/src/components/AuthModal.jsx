@@ -88,7 +88,7 @@ const AuthModal = () => {
         uiActions.addToast({
           message:
             mode === "signup"
-              ? "Account created! Welcome to Pulse."
+              ? "Account created! Welcome to Qonvo."
               : "Signed in successfully.",
           type: "success",
         })
@@ -109,16 +109,33 @@ const AuthModal = () => {
       {...{ closedby: "any" }}
     >
       <div className="p-4">
-        <div className="d-flex align-items-center justify-content-between mb-3">
-          <h1 id="auth-dialog-title" className="h4 mb-0 fw-bold">
-            {mode === "signup" ? "Create your account" : "Welcome back"}
-          </h1>
+        <div
+          className="rounded-4 p-3 mb-3 d-flex align-items-center justify-content-between"
+          style={{
+            background: "linear-gradient(135deg, #171D2D 0%, #080B14 100%)",
+            border: "1px solid rgba(113, 130, 255, 0.25)",
+          }}
+        >
+          <img
+            src="/qonvo-logo.svg"
+            alt="Qonvo"
+            style={{ height: 32, width: "auto" }}
+          />
           <button
             type="button"
-            className="btn-close"
+            className="btn-close btn-close-white"
             aria-label="Close"
             onClick={handleClose}
           />
+        </div>
+
+        <div className="mb-3">
+          <h1 id="auth-dialog-title" className="h4 mb-1 fw-bold">
+            {mode === "signup" ? "Join Qonvo" : "Welcome back to Qonvo"}
+          </h1>
+          <p className="small text-secondary mb-0">
+            Say more. Scroll less.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate={false}>
@@ -243,7 +260,7 @@ const AuthModal = () => {
             </>
           ) : (
             <>
-              New to Pulse?{" "}
+              New to Qonvo?{" "}
               <button
                 type="button"
                 className="btn btn-link btn-sm p-0 align-baseline"

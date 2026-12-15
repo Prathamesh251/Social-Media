@@ -8,9 +8,9 @@ import {
   FiBookmark,
   FiPlus,
   FiHash,
-  FiStar,
+  FiCompass,
   FiMessageCircle,
-  FiUsers,
+  FiUser,
   FiX,
 } from "react-icons/fi";
 import { postActions } from "../store/PostSlice";
@@ -120,27 +120,31 @@ const Sidebar = ({ isOpen, onClose }) => {
         />
       )}
       <aside className={`AppSidebar d-flex flex-column p-3 ${isOpen ? "open" : ""}`}>
-        <div className="d-flex align-items-center justify-content-between mb-4 px-2 pt-1">
+        <div className="d-flex align-items-center justify-content-between mb-3 px-2 pt-1">
           <Link
             to="/"
             onClick={() => handleNavClick("all")}
             className="d-flex align-items-center gap-2 text-decoration-none"
             style={{ color: "var(--app-text)" }}
           >
-            <span
-              className="d-inline-flex align-items-center justify-content-center rounded-circle"
-              style={{
-                width: "34px",
-                height: "34px",
-                backgroundColor: "var(--app-pill-bg)",
-                color: "var(--app-pill-text)",
-              }}
-            >
-              <FiStar size={16} />
-            </span>
-            <span className="fs-5 fw-bold" style={{ letterSpacing: "-0.03em" }}>
-              PULSE
-            </span>
+            <img
+              src="/qonvo-app-icon.svg"
+              alt="Qonvo"
+              width={36}
+              height={36}
+              className="rounded-3 flex-shrink-0 shadow-sm"
+            />
+            <div className="lh-1">
+              <div className="fs-5 fw-bold" style={{ letterSpacing: "-0.03em" }}>
+                Qonvo
+              </div>
+              <div
+                className="text-secondary"
+                style={{ fontSize: "0.66rem", letterSpacing: "0.02em" }}
+              >
+                Say more. Scroll less.
+              </div>
+            </div>
           </Link>
 
           <button
@@ -153,6 +157,15 @@ const Sidebar = ({ isOpen, onClose }) => {
           </button>
         </div>
 
+        <Link
+          to="/create-post"
+          onClick={() => onClose?.()}
+          className="qonvo-create-btn w-100 py-2 px-3 mb-3 text-decoration-none"
+        >
+          <FiPlus size={17} />
+          <span>New Qonvo</span>
+        </Link>
+
         <nav className="d-flex flex-column gap-1 mb-4" aria-label="Main navigation">
           <NavLink
             to="/"
@@ -163,7 +176,16 @@ const Sidebar = ({ isOpen, onClose }) => {
             }
           >
             <FiHome size={17} />
-            <span>Feed</span>
+            <span>Home</span>
+          </NavLink>
+
+          <NavLink
+            to="/communities"
+            onClick={() => onClose?.()}
+            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+          >
+            <FiCompass size={17} />
+            <span>Explore</span>
           </NavLink>
 
           <NavLink
@@ -178,19 +200,10 @@ const Sidebar = ({ isOpen, onClose }) => {
               <span>Messages</span>
             </span>
             {unreadMessagesCount > 0 && (
-              <span className="badge rounded-pill bg-primary">
+              <span className="badge rounded-pill qonvo-badge-violet">
                 {unreadMessagesCount > 99 ? "99+" : unreadMessagesCount}
               </span>
             )}
-          </NavLink>
-
-          <NavLink
-            to="/communities"
-            onClick={() => onClose?.()}
-            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
-          >
-            <FiUsers size={17} />
-            <span>Communities</span>
           </NavLink>
 
           <NavLink
@@ -212,12 +225,12 @@ const Sidebar = ({ isOpen, onClose }) => {
           </NavLink>
 
           <NavLink
-            to="/create-post"
+            to="/profile"
             onClick={() => onClose?.()}
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
           >
-            <FiPlus size={17} />
-            <span>Create</span>
+            <FiUser size={17} />
+            <span>Profile</span>
           </NavLink>
         </nav>
 

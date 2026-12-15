@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Qonvo app icon</title>
+  <desc id="desc">A metallic silver Q and electric violet conversation tail on a midnight navy rounded-square background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171D2D"/>
+      <stop offset="1" stop-color="#080B14"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".48" stop-color="#DCE2F1"/>
+      <stop offset="1" stop-color="#8F9AB7"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#465BEE"/>
+      <stop offset="1" stop-color="#8A72FF"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="13" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 .30  0 0 0 0 .34  0 0 0 0 1  0 0 0 .45 0"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#bg)"/>
+  <rect x="9" y="9" width="494" height="494" rx="115" fill="none" stroke="#6674C8" stroke-opacity=".42" stroke-width="3"/>
+  <g filter="url(#glow)">
+    <circle cx="240" cy="245" r="113" fill="none" stroke="url(#silver)" stroke-width="48"/>
+    <path d="M271 269 L349 358 Q360 371 345 381 L310 399 Q299 405 289 391 L218 300"
+          fill="url(#violet)"/>
+    <path d="M376 104 L389 135 L420 148 L389 161 L376 192 L363 161 L332 148 L363 135 Z"
+          fill="#7182FF"/>
+  </g>
+</svg>

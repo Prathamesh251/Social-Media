@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="240" viewBox="0 0 920 240" role="img" aria-labelledby="title desc">
+  <title id="title">Qonvo logo</title>
+  <desc id="desc">A metallic silver Q with an electric violet conversation tail, followed by the Qonvo wordmark.</desc>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".48" stop-color="#DCE2F1"/>
+      <stop offset="1" stop-color="#8F9AB7"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#465BEE"/>
+      <stop offset="1" stop-color="#8A72FF"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(18 16)">
+    <circle cx="104" cy="104" r="76" fill="none" stroke="url(#silver)" stroke-width="34"/>
+    <path d="M126 120 L177 178 Q184 186 175 192 L151 204 Q144 208 138 200 L91 139"
+          fill="url(#violet)"/>
+    <path d="M213 10 L221 29 L240 37 L221 45 L213 64 L205 45 L186 37 L205 29 Z"
+          fill="#687BFF"/>
+  </g>
+  <text x="285" y="165" fill="#F4F6FF" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+        font-size="132" font-weight="650" letter-spacing="-7">Qonvo</text>
+</svg>

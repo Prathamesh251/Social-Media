@@ -209,6 +209,16 @@ const Header = ({ onToggleSidebar }) => {
             <FiMenu size={17} />
           </button>
 
+          <Link to="/" className="d-lg-none d-inline-flex align-items-center flex-shrink-0">
+            <img
+              src="/qonvo-app-icon.svg"
+              alt="Qonvo"
+              width={32}
+              height={32}
+              className="rounded-3"
+            />
+          </Link>
+
           <form
             ref={searchWrapRef}
             onSubmit={handleSearchSubmit}
@@ -223,7 +233,7 @@ const Header = ({ onToggleSidebar }) => {
               ref={inputRef}
               type="search"
               className="form-control form-control-sm search-input ps-5 rounded-pill"
-              placeholder="Search posts, @creators, #tags..."
+              placeholder="Search Qonvo for people, posts, or #tags..."
               aria-label="Search posts"
               value={searchQuery}
               onFocus={() => setFocused(true)}

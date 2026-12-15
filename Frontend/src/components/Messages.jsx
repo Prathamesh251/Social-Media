@@ -330,8 +330,12 @@ export default function Messages() {
           <div className="p-3">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="fw-bold mb-0">Messages</h5>
-              <span className="badge rounded-pill bg-primary-subtle text-primary">
-                {conversations.length}
+              <span
+                className="badge rounded-pill qonvo-badge-violet px-2 py-1"
+                style={{ fontSize: "0.72rem" }}
+              >
+                {conversations.length}{" "}
+                {conversations.length === 1 ? "chat" : "chats"}
               </span>
             </div>
             <div className="position-relative">
@@ -418,8 +422,8 @@ export default function Messages() {
                         </span>
                         {c.unreadCount > 0 && (
                           <span
-                            className="badge rounded-pill"
-                            style={{ background: "#6366f1", fontSize: "0.68rem" }}
+                            className="badge rounded-pill qonvo-badge-violet"
+                            style={{ fontSize: "0.68rem" }}
                           >
                             {c.unreadCount}
                           </span>
