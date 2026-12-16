@@ -83,6 +83,23 @@ export const getConversations = async (req, res, next) => {
           new Date(a.lastMessage?.createdAt || a.updatedAt)
       );
 
+    const hasPageQuery = req.query.page !== undefined || req.query.limit !== undefined;
+    if (hasPageQuery) {
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const limit = Math.min(25, Math.max(1, Number(req.query.limit) || 10));
+      const totalCount = sorted.length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+      const start = (page - 1) * limit;
+      return res.json({
+        conversations: sorted.slice(start, start + limit),
+        page,
+        limit,
+        totalCount,
+        totalPages,
+        hasMore: page < totalPages,
+      });
+    }
+
     res.json({ conversations: sorted });
   } catch (error) {
     next(error);
@@ -170,13 +187,28 @@ export const getMessages = async (req, res, next) => {
       lastReadAt: new Date(),
     });
 
-    const messages = await db.orm.public.Message.where({ conversationId })
+    const allMessages = await db.orm.public.Message.where({ conversationId })
       .include("sender")
       .orderBy((m) => m.createdAt.asc())
       .all();
 
+    const limit = Math.min(25, Math.max(1, Number(req.query.limit) || 8));
+    const beforeId = Number(req.query.before) || null;
+
+    let filtered = allMessages;
+    if (beforeId) {
+      const idx = allMessages.findIndex((m) => Number(m.id) === beforeId);
+      filtered = idx > 0 ? allMessages.slice(0, idx) : [];
+    }
+
+    const totalCount = allMessages.length;
+    const start = Math.max(0, filtered.length - limit);
+    const pageMessages = filtered.slice(start);
+    const hasMore = start > 0;
+    const nextBefore = hasMore && pageMessages[0] ? pageMessages[0].id : null;
+
     res.json({
-      messages: messages.map((m) => ({
+      messages: pageMessages.map((m) => ({
         id: m.id,
         conversationId: m.conversationId,
         body: m.body,
@@ -185,6 +217,9 @@ export const getMessages = async (req, res, next) => {
         sender: formatUser(m.sender),
         createdAt: m.createdAt,
       })),
+      hasMore,
+      nextBefore,
+      totalCount,
     });
   } catch (error) {
     next(error);
@@ -253,6 +288,64 @@ export const sendMessage = async (req, res, next) => {
     }
 
     res.status(201).json({ message: payload });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteMessage = async (req, res, next) => {
+  try {
+    const conversationId = Number(req.params.id);
+    const messageId = Number(req.params.messageId);
+
+    if (
+      !Number.isInteger(conversationId) ||
+      conversationId <= 0 ||
+      !Number.isInteger(messageId) ||
+      messageId <= 0
+    ) {
+      throw new AppError("Message not found", 404);
+    }
+
+    const participant = await db.orm.public.ConversationParticipant.where({
+      conversationId,
+      userId: req.user.id,
+    }).first();
+
+    if (!participant) {
+      throw new AppError("Access denied", 403);
+    }
+
+    const message = await db.orm.public.Message.where({
+      id: messageId,
+      conversationId,
+    }).first();
+
+    if (!message) {
+      throw new AppError("Message not found", 404);
+    }
+
+    if (Number(message.senderId) !== Number(req.user.id)) {
+      throw new AppError("You can only delete your own messages", 403);
+    }
+
+    await db.orm.public.Message.where({ id: messageId }).delete();
+
+    const allParticipants =
+      await db.orm.public.ConversationParticipant.where({
+        conversationId,
+      }).all();
+
+    for (const p of allParticipants) {
+      if (p.userId !== req.user.id) {
+        emitToUser(p.userId, "message:deleted", {
+          id: messageId,
+          conversationId,
+        });
+      }
+    }
+
+    res.json({ deletedId: messageId, conversationId });
   } catch (error) {
     next(error);
   }

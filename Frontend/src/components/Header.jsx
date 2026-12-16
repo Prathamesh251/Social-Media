@@ -13,6 +13,7 @@ import {
   FiUser,
   FiFileText,
   FiClock,
+  FiSettings,
 } from "react-icons/fi";
 import { postActions } from "../store/PostSlice";
 import { uiActions } from "../store/uiSlice";
@@ -425,6 +426,14 @@ const Header = ({ onToggleSidebar }) => {
                 <span className="d-none d-md-inline fw-semibold small pe-1">
                   @{user.username}
                 </span>
+              </Link>
+              <Link
+                to="/settings"
+                className="btn btn-outline-secondary btn-sm rounded-circle p-2 d-inline-flex align-items-center"
+                aria-label="Settings"
+                title="Settings & Privacy"
+              >
+                <FiSettings size={14} />
               </Link>
               <button
                 type="button"

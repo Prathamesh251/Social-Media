@@ -1,11 +1,26 @@
-# Pulse — Social Media Platform
+# Qonvo — Social Media Platform
 
-A full-stack MERN social media application featuring a React + Redux Toolkit frontend and a RESTful Express + MongoDB backend.
+*Say more. Scroll less.*
+
+A full-stack social media platform built with **React 19 + Redux Toolkit** on the frontend and **Express 5 + PostgreSQL (Prisma ORM v8) + Redis + Socket.IO + Cloudinary** on the backend.
+
+---
+
+## Features
+
+- **Authentication & Security:** JWT access & refresh token rotation (`httpOnly` cookies), Argon2 password hashing, email verification codes, password reset & change-password flows, and Redis-backed rate limiting.
+- **Posts, Media & Interactions:** Create/edit/delete posts with multi-image & video uploads (Cloudinary + Multer), reactions (like/dislike), bookmarks, comments, tags, and search.
+- **Real-Time Notifications:** Socket.IO with JWT handshake authentication, live notification bell & unread badge, PostgreSQL persistence, mark-as-read / mark-all-read, and click-to-highlight routing.
+- **Direct Messaging:** Real-time 1:1 conversations over Socket.IO with media sharing, shared media gallery, cursor pagination, and real-time message deletion.
+- **Communities & Moderation:** Create/join/leave communities, pin posts, manage member roles, and submit/resolve content reports.
+- **Privacy & Settings:** Dedicated `/settings` page for security, privacy preferences (`isPrivate`, `showOnlineStatus`, `allowDmsFrom`), user blocking/unblocking, and light/dark theme switching.
+
+---
 
 ## Tech Stack
 
-- **Frontend:** React 19, Redux Toolkit, React Router 7, Bootstrap 5, React Icons, Vite
-- **Backend:** Node.js, Express 5, Mongoose, MongoDB, dotenv
+- **Frontend:** React 19, Redux Toolkit, React Router 7, Bootstrap 5, React Icons, Socket.IO Client, Vite 8
+- **Backend:** Node.js (ESM), Express 5, Prisma ORM v8 (`@prisma/client` / `@prisma/orm-postgres`), PostgreSQL, Redis (`ioredis`), Socket.IO 4, Cloudinary, Multer, Argon2, JWT (`jsonwebtoken`), Zod, Pino, `express-rate-limit` + `rate-limit-redis`
 
 ---
 
@@ -16,85 +31,125 @@ Social Media/
 ├── README.md
 ├── Backend/
 │   ├── config/
-│   │   └── env.js              # Centralized & validated environment variables
+│   │   ├── cloudinary.js       # Cloudinary SDK configuration
+│   │   ├── env.js              # Centralized & validated environment variables
+│   │   ├── logger.js           # Pino structured logger
+│   │   ├── redis.js            # Redis client & connection helper
+│   │   └── socket.js           # Socket.IO server, JWT auth middleware & user rooms
 │   ├── Controller/
-│   │   └── postController.js   # Request handlers for posts & comments
-│   ├── Model/
-│   │   └── Posts.js            # Mongoose schemas (Post, Comment) with virtual `id`
+│   │   ├── authController.js
+│   │   ├── communityController.js
+│   │   ├── messageController.js
+│   │   ├── notificationController.js
+│   │   ├── postController.js
+│   │   ├── reportController.js
+│   │   └── userController.js
+│   ├── middleware/
+│   │   ├── authMiddleware.js   # requireAuth / optionalAuth JWT verification
+│   │   ├── errorHandler.js     # AppError & global Express error handler
+│   │   ├── ratelimiter.js      # Redis-backed API & auth rate limiters
+│   │   ├── uploadMiddleware.js # Multer memory storage & file filtering
+│   │   └── validate.js         # Zod request validation middleware
+│   ├── migrations/             # Prisma database migrations
 │   ├── router/
-│   │   └── postRouter.js       # Express routes mounted at /api/posts
-│   ├── utils/
-│   │   └── db.js               # MongoDB connection helper
-│   ├── .env.example            # Backend environment template
-│   ├── .gitignore
+│   │   ├── authRouter.js       # /api/auth
+│   │   ├── communityRouter.js  # /api/communities
+│   │   ├── healthRouter.js     # /api/health
+│   │   ├── messageRouter.js    # /api/conversations
+│   │   ├── notificationRouter.js # /api/notifications
+│   │   ├── postRouter.js       # /api/posts
+│   │   ├── reportRouter.js     # /api/reports
+│   │   ├── uploadRouter.js     # /api/upload
+│   │   └── userRouter.js       # /api/users
+│   ├── src/prisma/
+│   │   ├── contract.prisma     # Prisma 8 schema contract
+│   │   └── db.js               # Prisma ORM + pg pool instance
+│   ├── utils/                  # Cloudinary upload, notification & token helpers
+│   ├── validators/             # Zod schemas
+│   ├── .env.example
+│   ├── prisma.config.js
 │   ├── package.json
-│   └── server.js               # Express app entry point, CORS, & error middleware
+│   └── server.js               # Express + HTTP + Socket.IO entry point
 └── Frontend/
     ├── public/
-    │   └── favicon.svg
+    │   ├── qonvo-app-icon.svg
+    │   └── qonvo-logo.svg
     ├── src/
-    │   ├── components/         # Reusable UI & feature components
+    │   ├── components/         # Feed, PostDetails, Messages, Communities, Profile, Settings, NotificationBell, etc.
     │   ├── config/
     │   │   └── env.js          # Centralized Vite env & API URL constants
     │   ├── routes/
-    │   │   ├── App.jsx         # Root layout shell
-    │   │   ├── App.css         # Global & theme styles
+    │   │   ├── App.jsx         # Root layout shell & navigation
+    │   │   ├── App.css         # Light & dark theme variables & styles
     │   │   └── loaders.js      # React Router data loaders
     │   ├── store/
     │   │   ├── store.js        # Redux store configuration
-    │   │   ├── PostSlice.js    # Posts state & Express API async thunks
-    │   │   ├── AuthSlice.js    # Client auth & profile state
-    │   │   └── uiSlice.js      # Theme, modals, and toast notifications
-    │   └── main.jsx            # App entry & router setup
-    ├── .env.example            # Frontend environment template
-    ├── .gitignore
-    ├── eslint.config.js
+    │   │   ├── PostSlice.js    # Posts state & async thunks
+    │   │   ├── AuthSlice.js    # Auth & user state
+    │   │   └── uiSlice.js      # Theme, modals & toast state
+    │   └── main.jsx            # App entry & browser router
+    ├── .env.example
     ├── index.html
     ├── package.json
-    └── vite.config.js          # Vite config & /api dev proxy
+    └── vite.config.js          # Vite config with /api & /socket.io dev proxies
 ```
 
 ---
 
 ## Environment Configuration
 
-Never commit `.env` files. Use the provided `.env.example` templates in both workspaces.
+Never commit `.env` files. Copy the `.env.example` templates in both workspaces.
 
 ### Backend (`Backend/.env`)
 
-Copy `Backend/.env.example` to `Backend/.env`:
-
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `PORT` | No | `5000` | Port for the Express server |
+| `PORT` | No | `5000` | Port for the HTTP & Socket.IO server |
 | `NODE_ENV` | No | `development` | Runtime environment (`development` \| `production`) |
-| `MONGO_URI` | **Yes** | — | MongoDB connection string |
-| `CORS_ORIGIN` | No | `*` | Allowed origin for CORS (e.g. `http://localhost:5173`) |
+| `DATABASE_URL` | **Yes** | — | PostgreSQL connection string |
+| `CORS_ORIGIN` | No | `http://localhost:5173` | Allowed origin for CORS & Socket.IO |
+| `JWT_ACCESS_SECRET` | **Yes** (prod) | dev fallback | Secret for signing access JWTs |
+| `JWT_REFRESH_SECRET` | **Yes** (prod) | dev fallback | Secret for signing refresh JWTs |
+| `ACCESS_TOKEN_EXPIRES_IN` | No | `15m` | Access token lifetime |
+| `REFRESH_TOKEN_EXPIRES_DAYS` | No | `7` | Refresh token lifetime in days |
+| `CLOUDINARY_CLOUD_NAME` | For uploads | `""` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | For uploads | `""` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | For uploads | `""` | Cloudinary API secret |
+| `REDIS_URL` | No | `redis://localhost:6379` | Redis connection URL (caching & rate limiting) |
 
 ### Frontend (`Frontend/.env`)
-
-Copy `Frontend/.env.example` to `Frontend/.env`:
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `VITE_API_BASE_URL` | No | `""` | Empty in dev (uses Vite proxy); set to backend origin in production |
-| `VITE_API_PROXY_TARGET` | No | `http://localhost:5000` | Backend URL used by Vite's `/api` dev proxy |
+| `VITE_API_PROXY_TARGET` | No | `http://localhost:5000` | Backend URL used by Vite's `/api` and `/socket.io` dev proxies |
 
 ---
 
 ## Getting Started
 
-### 1. Start the Backend
+### Prerequisites
+- Node.js (v20+ recommended)
+- PostgreSQL
+- Redis (optional for basic dev, recommended for rate limiting & verification/reset codes)
+- Cloudinary account (for image/video uploads)
+
+### 1. Setup & Start the Backend
 
 ```bash
 cd Backend
 npm install
-cp .env.example .env   # Then set MONGO_URI
+cp .env.example .env   # Configure DATABASE_URL, JWT secrets, Cloudinary, and Redis
+
+# Generate Prisma contract & run PostgreSQL migrations
+npm run contract:emit
+npm run db:migrate
+
 npm run dev            # Development (nodemon)
 # npm start            # Production (node)
 ```
 
-### 2. Start the Frontend
+### 2. Setup & Start the Frontend
 
 ```bash
 cd Frontend
@@ -113,39 +168,18 @@ npm run build
 
 ---
 
-## API Conventions
+## API Overview
 
-- **Base Path:** All API routes are prefixed with `/api`.
-- **Resource Naming:** Plural, lowercase nouns (`/api/posts`, `/api/posts/:id/comments`).
-- **Content Type:** `application/json` for all request and response bodies.
-- **Identifiers:** MongoDB `_id` is exposed with a virtual string `id` (`toJSON: { virtuals: true }`). Invalid ObjectIds return `404` cleanly instead of crashing with cast errors.
-- **Timestamps:** All posts include `createdAt` and `updatedAt` managed by Mongoose (`timestamps: true`), sorted newest-first (`createdAt: -1`).
-- **Error Format:** Errors return an appropriate HTTP status code and a JSON object:
-  ```json
-  { "message": "Human-readable error description" }
-  ```
-- **Standard Status Codes:**
-  - `200 OK` — Successful read, update, or delete
-  - `201 Created` — Resource successfully created
-  - `400 Bad Request` — Validation error or missing required fields
-  - `404 Not Found` — Resource or route does not exist
-  - `500 Internal Server Error` — Unexpected server failure
+All API routes are prefixed with `/api`. Errors return `{ "message": "..." }` with standard HTTP status codes (`400`, `401`, `403`, `404`, `429`, `500`).
 
-### Endpoints
-
-| Method | Endpoint | Description |
+| Group | Base Path | Key Endpoints |
 | --- | --- | --- |
-| `GET` | `/api/health` | Health check (`{ status, environment }`) |
-| `GET` | `/api/posts` | Fetch all posts sorted by `createdAt` descending |
-| `GET` | `/api/posts/:id` | Fetch a single post by ID |
-| `POST` | `/api/posts` | Create a new post (`title`, `body`, optional `tags`, `userId`) |
-| `PATCH` | `/api/posts/:id` | Partially update a post (`title`, `body`, `tags`, `reactions`, `views`) |
-| `DELETE` | `/api/posts/:id` | Delete a post by ID |
-| `POST` | `/api/posts/:id/comments` | Add a comment (`body`, optional `user`) to a post |
-
----
-
-## Architecture & Coding Conventions
-
-- **Backend Layering:** Routes (`router/`) map HTTP verbs to handlers; Controllers (`Controller/`) handle validation, status codes, and persistence; Models (`Model/`) define Mongoose schemas and virtuals; Config (`config/env.js`) validates environment variables at startup.
-- **Frontend State & Data:** Async API calls live in Redux Toolkit thunks (`store/PostSlice.js`) using centralized URLs from `src/config/env.js`. Route-level preloading uses React Router loaders (`routes/loaders.js`).
+| **Health** | `/api/health` | `GET /` |
+| **Auth** | `/api/auth` | `POST /register`, `POST /login`, `POST /refresh`, `POST /logout`, `GET /me`, `POST /change-password`, `POST /send-verification`, `POST /verify-email`, `POST /forgot-password`, `POST /reset-password` |
+| **Posts** | `/api/posts` | `GET /`, `GET /:id`, `POST /`, `PATCH /:id`, `DELETE /:id`, `PATCH /:id/stats`, `GET /:id/likes`, `POST /:id/react`, `POST /:id/bookmark`, `POST /:id/comments`, `DELETE /:id/comments/:commentId` |
+| **Users** | `/api/users` | `GET /search`, `GET /me/activity`, `GET /me/settings`, `PATCH /me/settings`, `GET /me/blocked`, `PATCH /me`, `GET /:username`, `GET /:username/followers`, `GET /:username/following`, `POST/DELETE /:id/follow`, `POST/DELETE /:id/block` |
+| **Upload** | `/api/upload` | `POST /` (single image/video), `POST /avatar` (profile picture), `POST /multiple` (up to 35 media files) |
+| **Notifications** | `/api/notifications` | `GET /` (paginated), `PATCH /read-all`, `PATCH /:id/read` |
+| **Messages** | `/api/conversations` | `GET /`, `POST /`, `GET /:id/messages` (cursor-paginated), `POST /:id/messages`, `DELETE /:id/messages/:messageId` |
+| **Communities** | `/api/communities` | `GET /`, `POST /`, `GET /:slug`, `PATCH /:slug`, `GET /:slug/posts`, `GET /:slug/members`, `POST /:slug/join`, `DELETE /:slug/leave`, `PATCH /:slug/posts/:postId/pin`, `DELETE /:slug/posts/:postId`, `PATCH/DELETE /:slug/members/:userId` |
+| **Reports** | `/api/reports` | `POST /`, `GET /community/:slug`, `PATCH /:id` |

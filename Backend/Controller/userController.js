@@ -1,6 +1,13 @@
 import { db } from "../src/prisma/db.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { createAndSendNotification } from "../utils/notify.js";
+import {
+  blockUser,
+  getBlockedIds,
+  getUserSettings,
+  unblockUser,
+  updateUserSettings,
+} from "../utils/userSettingsStore.js";
 
 const parseUserId = (rawId) => {
   const id = Number(rawId);
@@ -201,11 +208,25 @@ export const getFollowers = async (req, res, next) => {
       .orderBy((f) => f.createdAt.desc())
       .all();
 
+    const allFollowers = follows
+      .map((f) => f.follower)
+      .filter(Boolean)
+      .map(sanitizePublicUser);
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 8));
+    const totalCount = allFollowers.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const start = (page - 1) * limit;
+    const paginated = allFollowers.slice(start, start + limit);
+
     res.status(200).json({
-      followers: follows
-        .map((f) => f.follower)
-        .filter(Boolean)
-        .map(sanitizePublicUser),
+      followers: paginated,
+      page,
+      limit,
+      totalCount,
+      totalPages,
+      hasMore: page < totalPages,
     });
   } catch (error) {
     next(error);
@@ -230,11 +251,25 @@ export const getFollowing = async (req, res, next) => {
       .orderBy((f) => f.createdAt.desc())
       .all();
 
+    const allFollowing = follows
+      .map((f) => f.following)
+      .filter(Boolean)
+      .map(sanitizePublicUser);
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 8));
+    const totalCount = allFollowing.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const start = (page - 1) * limit;
+    const paginated = allFollowing.slice(start, start + limit);
+
     res.status(200).json({
-      following: follows
-        .map((f) => f.following)
-        .filter(Boolean)
-        .map(sanitizePublicUser),
+      following: paginated,
+      page,
+      limit,
+      totalCount,
+      totalPages,
+      hasMore: page < totalPages,
     });
   } catch (error) {
     next(error);
@@ -275,6 +310,93 @@ export const getMyActivity = async (req, res, next) => {
           createdAt: p.createdAt,
         })),
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMySettings = async (req, res, next) => {
+  try {
+    const settings = await getUserSettings(req.user.id);
+    res.status(200).json({ settings });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateMySettings = async (req, res, next) => {
+  try {
+    const settings = await updateUserSettings(req.user.id, req.body || {});
+    res.status(200).json({
+      message: "Settings updated successfully",
+      settings,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getBlockedUsers = async (req, res, next) => {
+  try {
+    const blockedIds = await getBlockedIds(req.user.id);
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 6));
+    const totalCount = blockedIds.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const start = (page - 1) * limit;
+    const pageIds = blockedIds.slice(start, start + limit);
+
+    const users = await Promise.all(
+      pageIds.map((id) => db.orm.public.User.where({ id }).first())
+    );
+
+    res.status(200).json({
+      blockedUsers: users.filter(Boolean).map(sanitizePublicUser),
+      page,
+      limit,
+      totalCount,
+      totalPages,
+      hasMore: page < totalPages,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const blockUserHandler = async (req, res, next) => {
+  try {
+    const targetId = parseUserId(req.params.id);
+    if (!targetId) {
+      throw new AppError("User not found", 404);
+    }
+    if (targetId === req.user.id) {
+      throw new AppError("You cannot block yourself", 400);
+    }
+
+    const target = await db.orm.public.User.where({ id: targetId }).first();
+    if (!target) {
+      throw new AppError("User not found", 404);
+    }
+
+    await blockUser(req.user.id, targetId);
+    res.status(200).json({
+      message: `Blocked @${target.username}`,
+      user: sanitizePublicUser(target),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const unblockUserHandler = async (req, res, next) => {
+  try {
+    const targetId = parseUserId(req.params.id);
+    if (!targetId) {
+      throw new AppError("User not found", 404);
+    }
+
+    await unblockUser(req.user.id, targetId);
+    res.status(200).json({ message: "User unblocked" });
   } catch (error) {
     next(error);
   }

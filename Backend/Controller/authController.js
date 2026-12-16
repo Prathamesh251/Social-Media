@@ -11,6 +11,12 @@ import {
   signAccessToken,
   signRefreshToken,
 } from "../utils/authTokens.js";
+import {
+  getUserSettings,
+  setTempCode,
+  updateUserSettings,
+  verifyTempCode,
+} from "../utils/userSettingsStore.js";
 
 const sanitizeUser = (user) => ({
   id: user.id,
@@ -189,13 +195,149 @@ export const me = async (req, res, next) => {
       throw new AppError("User not found", 404);
     }
 
+    const settings = await getUserSettings(user.id);
+
     res.status(200).json({
       user: {
         ...sanitizeUser(user),
+        emailVerified: settings.emailVerified,
         followersCount: (user.followers ?? []).length,
         followingCount: (user.following ?? []).length,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || typeof newPassword !== "string" || newPassword.length < 8) {
+      throw new AppError(
+        "Current password and a new password (min 8 characters) are required",
+        400
+      );
+    }
+
+    const user = await db.orm.public.User.where({ id: req.user.id }).first();
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    const valid = await argon2.verify(user.passwordHash, currentPassword);
+    if (!valid) {
+      throw new AppError("Current password is incorrect", 401);
+    }
+
+    const passwordHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+      memoryCost: 65536,
+      timeCost: 3,
+      parallelism: 1,
+    });
+
+    await db.orm.public.User.where({ id: user.id }).update({ passwordHash });
+
+    res.status(200).json({ message: "Password updated successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const generateCode = () => String(Math.floor(100000 + Math.random() * 900000));
+
+export const sendVerification = async (req, res, next) => {
+  try {
+    const code = generateCode();
+    await setTempCode("verify", String(req.user.id), code, 900);
+    res.status(200).json({
+      message: "Verification code generated (valid for 15 minutes).",
+      ...(env.nodeEnv !== "production" ? { devCode: code } : {}),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyEmail = async (req, res, next) => {
+  try {
+    const { code } = req.body;
+    if (!code) {
+      throw new AppError("Verification code is required", 400);
+    }
+
+    const ok = await verifyTempCode("verify", String(req.user.id), code);
+    if (!ok) {
+      throw new AppError("Invalid or expired verification code", 400);
+    }
+
+    const settings = await updateUserSettings(req.user.id, { emailVerified: true });
+    res.status(200).json({
+      message: "Email verified successfully",
+      emailVerified: settings.emailVerified,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    if (!email) {
+      throw new AppError("Email is required", 400);
+    }
+
+    const user = await db.orm.public.User.where({ email }).first();
+    if (!user) {
+      return res.status(200).json({
+        message: "If an account exists for that email, a reset code was issued.",
+      });
+    }
+
+    const code = generateCode();
+    await setTempCode("reset", email, code, 900);
+
+    res.status(200).json({
+      message: "Password reset code issued (valid for 15 minutes).",
+      ...(env.nodeEnv !== "production" ? { devCode: code } : {}),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const { code, newPassword } = req.body;
+    if (!email || !code || typeof newPassword !== "string" || newPassword.length < 8) {
+      throw new AppError(
+        "Email, reset code, and new password (min 8 characters) are required",
+        400
+      );
+    }
+
+    const ok = await verifyTempCode("reset", email, code);
+    if (!ok) {
+      throw new AppError("Invalid or expired reset code", 400);
+    }
+
+    const user = await db.orm.public.User.where({ email }).first();
+    if (!user) {
+      throw new AppError("Account not found", 404);
+    }
+
+    const passwordHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+      memoryCost: 65536,
+      timeCost: 3,
+      parallelism: 1,
+    });
+
+    await db.orm.public.User.where({ id: user.id }).update({ passwordHash });
+    res.status(200).json({ message: "Password has been reset successfully" });
   } catch (error) {
     next(error);
   }

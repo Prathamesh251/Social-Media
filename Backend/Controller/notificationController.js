@@ -31,10 +31,21 @@ export const getNotifications = async (req, res, next) => {
     }));
 
     const unreadCount = formatted.filter((n) => !n.isRead).length;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 8));
+    const totalCount = formatted.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const start = (page - 1) * limit;
+    const paginated = formatted.slice(start, start + limit);
 
     res.json({
-      notifications: formatted,
+      notifications: paginated,
       unreadCount,
+      page,
+      limit,
+      totalCount,
+      totalPages,
+      hasMore: page < totalPages,
     });
   } catch (error) {
     next(error);

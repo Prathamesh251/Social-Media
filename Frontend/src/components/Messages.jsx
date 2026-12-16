@@ -12,7 +12,9 @@ import {
   FiImage,
   FiLink,
   FiX,
+  FiTrash2,
 } from "react-icons/fi";
+import ConfirmDialog from "./ConfirmDialog";
 import {
   API_BASE_URL,
   CONVERSATIONS_API_URL,
@@ -80,34 +82,52 @@ export default function Messages() {
   const [searchResults, setSearchResults] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState([]);
+  const [showAllMedia, setShowAllMedia] = useState(false);
+  const [previewMediaUrl, setPreviewMediaUrl] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingMessage, setDeletingMessage] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [nextBefore, setNextBefore] = useState(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [convPage, setConvPage] = useState(1);
+  const [hasMoreConvs, setHasMoreConvs] = useState(false);
+  const [loadingMoreConvs, setLoadingMoreConvs] = useState(false);
+  const skipNextScrollRef = useRef(false);
   const bottomRef = useRef(null);
   const socketRef = useRef(null);
   const typingTimeoutRef = useRef(null);
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    fetch(CONVERSATIONS_API_URL, { credentials: "include" })
+    fetch(`${CONVERSATIONS_API_URL}?page=1&limit=10`, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.conversations) {
           setConversations(data.conversations);
+          setConvPage(1);
+          setHasMoreConvs(Boolean(data.hasMore));
         }
       })
       .catch(() => {});
   }, [isAuthenticated]);
 
   useEffect(() => {
+    setShowAllMedia(false);
+    setHasMoreMessages(false);
+    setNextBefore(null);
     if (!activeConv?.id) {
       setMessages([]);
       return;
     }
-    fetch(`${CONVERSATIONS_API_URL}/${activeConv.id}/messages`, {
+    fetch(`${CONVERSATIONS_API_URL}/${activeConv.id}/messages?limit=8`, {
       credentials: "include",
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.messages) {
           setMessages(data.messages);
+          setHasMoreMessages(Boolean(data.hasMore));
+          setNextBefore(data.nextBefore || null);
           setConversations((prev) =>
             prev.map((c) =>
               c.id === activeConv.id ? { ...c, unreadCount: 0 } : c
@@ -119,7 +139,55 @@ export default function Messages() {
       .catch(() => {});
   }, [activeConv?.id]);
 
+  const loadOlderMessages = async () => {
+    if (!activeConv?.id || !nextBefore || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const res = await fetch(
+        `${CONVERSATIONS_API_URL}/${activeConv.id}/messages?limit=8&before=${nextBefore}`,
+        { credentials: "include" }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        skipNextScrollRef.current = true;
+        setMessages((prev) => [...(data.messages || []), ...prev]);
+        setHasMoreMessages(Boolean(data.hasMore));
+        setNextBefore(data.nextBefore || null);
+      }
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
+  const loadMoreConversations = async () => {
+    if (loadingMoreConvs || !hasMoreConvs) return;
+    setLoadingMoreConvs(true);
+    try {
+      const nextPage = convPage + 1;
+      const res = await fetch(
+        `${CONVERSATIONS_API_URL}?page=${nextPage}&limit=10`,
+        { credentials: "include" }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setConversations((prev) => {
+          const seen = new Set(prev.map((c) => c.id));
+          const extra = (data.conversations || []).filter((c) => !seen.has(c.id));
+          return [...prev, ...extra];
+        });
+        setConvPage(nextPage);
+        setHasMoreConvs(Boolean(data.hasMore));
+      }
+    } finally {
+      setLoadingMoreConvs(false);
+    }
+  };
+
   useEffect(() => {
+    if (skipNextScrollRef.current) {
+      skipNextScrollRef.current = false;
+      return;
+    }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
@@ -188,6 +256,24 @@ export default function Messages() {
             : c
         );
       });
+    });
+
+    socket.on("message:deleted", ({ id, conversationId }) => {
+      if (Number(activeConv?.id) === Number(conversationId)) {
+        setMessages((prev) => prev.filter((m) => Number(m.id) !== Number(id)));
+      }
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (Number(c.id) !== Number(conversationId)) return c;
+          if (Number(c.lastMessage?.id) === Number(id)) {
+            return {
+              ...c,
+              lastMessage: { ...c.lastMessage, body: "Message deleted", mediaUrl: null },
+            };
+          }
+          return c;
+        })
+      );
     });
 
     return () => socket.disconnect();
@@ -304,8 +390,37 @@ export default function Messages() {
     }
   };
 
+  const handleDeleteMessage = async () => {
+    if (!deleteTarget || !activeConv?.id || deletingMessage) return;
+    setDeletingMessage(true);
+    try {
+      const res = await fetch(
+        `${CONVERSATIONS_API_URL}/${activeConv.id}/messages/${deleteTarget.id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+      if (res.ok) {
+        const remaining = messages.filter(
+          (m) => Number(m.id) !== Number(deleteTarget.id)
+        );
+        setMessages(remaining);
+        const latest = remaining[remaining.length - 1] || null;
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === activeConv.id ? { ...c, lastMessage: latest } : c
+          )
+        );
+        setDeleteTarget(null);
+      }
+    } finally {
+      setDeletingMessage(false);
+    }
+  };
+
   const sharedMedia = useMemo(
-    () => messages.filter((m) => m.mediaUrl),
+    () => messages.filter((m) => m.mediaUrl).reverse(),
     [messages]
   );
 
@@ -434,6 +549,19 @@ export default function Messages() {
                 );
               })
             )}
+            {!searchResults.length && hasMoreConvs && (
+              <div className="pt-2 px-1">
+                <button
+                  type="button"
+                  onClick={loadMoreConversations}
+                  disabled={loadingMoreConvs}
+                  className="btn btn-sm btn-outline-secondary rounded-pill w-100"
+                  style={{ fontSize: "0.75rem" }}
+                >
+                  {loadingMoreConvs ? "Loading..." : "Load more chats"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -517,6 +645,19 @@ export default function Messages() {
               </div>
 
               <div className="flex-grow-1 overflow-auto p-3 p-md-4 d-flex flex-column gap-3">
+                {hasMoreMessages && (
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={loadOlderMessages}
+                      disabled={loadingOlder}
+                      className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                      style={{ fontSize: "0.75rem" }}
+                    >
+                      {loadingOlder ? "Loading older..." : "Load older messages"}
+                    </button>
+                  </div>
+                )}
                 {messages.map((m) => {
                   const isMine = Number(m.senderId) === Number(currentUser?.id);
                   const isVideo =
@@ -560,13 +701,27 @@ export default function Messages() {
                         )}
                         {m.body && <div>{m.body}</div>}
                         <div
-                          className="mt-1 opacity-75 text-end"
+                          className="mt-1 opacity-75 d-flex align-items-center justify-content-end gap-2"
                           style={{ fontSize: "0.66rem" }}
                         >
-                          {new Date(m.createdAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          <span>
+                            {new Date(m.createdAt).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                          {isMine && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(m)}
+                              className="btn btn-link btn-sm p-0 text-reset opacity-75"
+                              aria-label="Delete message"
+                              title="Delete message"
+                              style={{ lineHeight: 1 }}
+                            >
+                              <FiTrash2 size={12} />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -711,17 +866,53 @@ export default function Messages() {
                 No photos or videos shared yet.
               </div>
             ) : (
-              <div className="row g-2 mb-4">
-                {sharedMedia.slice(0, 6).map((m) => (
-                  <div key={m.id} className="col-6">
-                    <img
-                      src={m.mediaUrl}
-                      alt="Shared media"
-                      className="rounded-3 w-100 object-fit-cover border"
-                      style={{ height: 76 }}
-                    />
-                  </div>
-                ))}
+              <div className="mb-4">
+                <div className="row g-2">
+                  {(showAllMedia ? sharedMedia : sharedMedia.slice(0, 4)).map((m) => {
+                    const isVideo =
+                      /\/video\/upload\//i.test(m.mediaUrl) ||
+                      /\.(mp4|webm|mov)(\?|$)/i.test(m.mediaUrl);
+                    return (
+                      <div key={m.id} className="col-6">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewMediaUrl(m.mediaUrl)}
+                          className="p-0 border-0 bg-transparent w-100 rounded-3 overflow-hidden"
+                          style={{ display: "block" }}
+                          title="Tap to view"
+                        >
+                          {isVideo ? (
+                            <video
+                              src={m.mediaUrl}
+                              muted
+                              className="rounded-3 w-100 object-fit-cover border"
+                              style={{ height: 76 }}
+                            />
+                          ) : (
+                            <img
+                              src={m.mediaUrl}
+                              alt="Shared media"
+                              className="rounded-3 w-100 object-fit-cover border"
+                              style={{ height: 76 }}
+                            />
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {sharedMedia.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllMedia((prev) => !prev)}
+                    className="btn btn-sm btn-outline-secondary rounded-pill w-100 mt-2"
+                    style={{ fontSize: "0.75rem" }}
+                  >
+                    {showAllMedia
+                      ? "Show recent 4"
+                      : `View ${sharedMedia.length - 4} more`}
+                  </button>
+                )}
               </div>
             )}
 
@@ -756,6 +947,60 @@ export default function Messages() {
           </div>
         )}
       </div>
+
+      {previewMediaUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPreviewMediaUrl(null)}
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+          style={{ background: "rgba(8, 11, 20, 0.86)", zIndex: 1090 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="position-relative"
+            style={{ maxWidth: "90vw", maxHeight: "88vh" }}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewMediaUrl(null)}
+              className="btn btn-light btn-sm rounded-circle position-absolute top-0 end-0 m-2"
+              aria-label="Close media preview"
+              style={{ zIndex: 2 }}
+            >
+              <FiX size={16} />
+            </button>
+            {/\/video\/upload\//i.test(previewMediaUrl) ||
+            /\.(mp4|webm|mov)(\?|$)/i.test(previewMediaUrl) ? (
+              <video
+                src={previewMediaUrl}
+                controls
+                autoPlay
+                className="rounded-4 shadow-lg"
+                style={{ maxWidth: "90vw", maxHeight: "85vh" }}
+              />
+            ) : (
+              <img
+                src={previewMediaUrl}
+                alt="Media preview"
+                className="rounded-4 shadow-lg img-fluid"
+                style={{ maxWidth: "90vw", maxHeight: "85vh", objectFit: "contain" }}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete message?"
+        message="This message will be permanently removed for everyone in this chat."
+        confirmLabel={deletingMessage ? "Deleting..." : "Delete"}
+        onConfirm={handleDeleteMessage}
+        onCancel={() => {
+          if (!deletingMessage) setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }
